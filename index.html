@@ -529,7 +529,7 @@ const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : 
 if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
 
 const params = new URLSearchParams(location.search);
-const API_BASE = (params.get("api") || localStorage.getItem("bfs_api_base") || "https://sara-framed-wet-essential.trycloudflare.com").replace(/\/+$/, "");
+const API_BASE = (params.get("api") || localStorage.getItem("bfs_api_base") || "https://symbols-electronic-criticism-troubleshooting.trycloudflare.com").replace(/\/+$/, "");
 if (params.get("api")) localStorage.setItem("bfs_api_base", API_BASE);
 
 const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || null;
