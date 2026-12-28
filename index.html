@@ -307,9 +307,9 @@
 
   <div class="pref-bar">
     <div class="seg-pill" id="langSwitch">
-      <button type="button" data-lang="uz" onclick="setLang('uz')">🇺🇿 UZ</button>
-      <button type="button" data-lang="ru" onclick="setLang('ru')">🇷🇺 RU</button>
-      <button type="button" data-lang="en" onclick="setLang('en')">🇬🇧 EN</button>
+      <button type="button" data-lang="uz" onclick="setLang('uz')">UZ</button>
+      <button type="button" data-lang="ru" onclick="setLang('ru')">RU</button>
+      <button type="button" data-lang="en" onclick="setLang('en')">EN</button>
     </div>
     <div class="seg-pill" id="curSwitch">
       <button type="button" data-cur="UZS" onclick="setCur('UZS')">UZS</button>
@@ -448,7 +448,8 @@ if (params.get("api")) localStorage.setItem("bfs_api_base", API_BASE);
 
 const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || null;
 const USER_ID = tgUser ? tgUser.id : Number(params.get("user_id") || 0);
-const USER_NAME = tgUser ? (tgUser.first_name || tgUser.username || "") : "";
+const RAW_USER_NAME = tgUser ? String(tgUser.first_name || tgUser.username || "").trim() : "";
+const USER_NAME = /[a-zA-Zа-яА-ЯёЁ0-9]/.test(RAW_USER_NAME) ? RAW_USER_NAME : "";
 
 let state = {
   online: false,
@@ -880,7 +881,7 @@ function openGiftBuy(g) {
     <h3>${esc(g.emoji || "🎁")} ${esc(g.name)}</h3>
     <div class="panel" style="display:flex;justify-content:space-between"><span class="row-sub">Narxi</span><b>${fmtPrice(g.price_uzs)}</b></div>
     <div class="field"><label>Qabul qiluvchi @username</label><input class="input" id="ordTarget" placeholder="@username" value="${tgUser?.username ? "@" + esc(tgUser.username) : ""}" /></div>
-    <button class="btn btn-primary" style="width:100%" onclick="submitOrder('gift', '${esc(g.gift_id)}', ${Number(g.price_uzs)})">Xarid qilish</button>
+    <button class="btn btn-primary" style="width:100%" onclick="submitOrder('gift', '${esc(g.gift_id)}', ${Number(g.price_uzs)}, 1, '${esc(g.name)}')">Xarid qilish</button>
   `);
 }
 function openStarsSheet() {
@@ -904,12 +905,12 @@ async function submitStars() {
   if (q < 50) return toast("Kamida 50 Stars kiriting");
   await submitOrder("stars", "stars", q * state.starPrice, q);
 }
-async function submitOrder(type, refId, priceUzs, qty = 1) {
+async function submitOrder(type, refId, priceUzs, qty = 1, itemName = '') {
   const target = (document.getElementById("ordTarget")?.value || "").trim();
   if (!target) return toast("@username kiriting");
   if (!state.online) return toast("Server bilan aloqa yo'q");
   try {
-    const res = await apiPost("/api/order", { user_id: USER_ID, type, username: target, quantity: qty, gift_id: refId, price_uzs: priceUzs });
+    const res = await apiPost("/api/order", { user_id: USER_ID, type, username: target, quantity: qty, gift_id: refId, price_uzs: priceUzs, item_name: itemName });
     if (res.ok) { toast(`Buyurtma #${res.order_id} qabul qilindi!`); closeSheet(); loadUser(); }
     else toast(res.message || res.error || "Xatolik");
   } catch (e) { toast("Server xatosi"); }
