@@ -917,7 +917,7 @@
         liveFeed: [],
         paymentMethods: [],
         promoCodes: [
-          { id: "pc-1", code: "NEWYEAR2027", type: "percent", value: 10, limit: 100, used: 14, active: true },
+          { id: "pc-1", code: "PROMO", type: "percent", value: 10, limit: 100, used: 14, active: true },
           { id: "pc-2", code: "SUNO5000", type: "fixed", value: 5000, limit: 50, used: 8, active: true }
         ],
         users: [],
@@ -2227,7 +2227,7 @@
 
     function startOrderCheckout(type, title, baseAmount, recipient, nftId = null) {
       const pms = state.paymentMethods.filter(p => p.active);
-      const pm = pms[0] || { name: 'Uzcard', card: '8600 0000 0000 0000', owner: 'ADMIN', note: '' };
+      const pm = pms[0] || { name: 'Uzcard', card: '', owner: 'ADMIN', note: '' };
       const orderId = genOrderId();
       window._pendingCheckout = { id: orderId, type, title, baseAmount, finalAmount: baseAmount, recipient, nftId, method: pm.name, promoApplied: null };
 
@@ -2253,7 +2253,7 @@
           </div>
 
           <div class="flex gap-1.5 mb-3">
-            <input id="promoInput" type="text" placeholder="Promokod (masalan NEWYEAR2027)" class="admin-input py-2 text-xs uppercase" />
+            <input id="promoInput" type="text" placeholder="Promokod (masalan PROMO)" class="admin-input py-2 text-xs uppercase" />
             <button onclick="applyPromoCheckout()" class="px-3 rounded-xl bg-violet-500/30 border border-violet-400/40 text-violet-200 text-xs font-bold shrink-0">Qo'llash</button>
           </div>
 
@@ -3745,5 +3745,623 @@ ADMIN_PIN = "${state.settings.clientLock}"
     })();
   </script>
 
+<!-- BFS_PAY_V2_START -->
+<style id="bfs-pay-style">
+  #bfs-pay-overlay {
+    position: fixed; inset: 0; z-index: 9998;
+    background: radial-gradient(circle at 20% 10%, rgba(125,211,252,0.35), transparent 45%),
+                radial-gradient(circle at 85% 90%, rgba(167,139,250,0.30), transparent 45%),
+                rgba(15, 23, 42, 0.52);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    display: none; align-items: flex-end; justify-content: center;
+    padding: 12px; opacity: 0; transition: opacity .28s ease;
+  }
+  #bfs-pay-overlay.open { display: flex; opacity: 1; }
+  @media (min-width: 520px) { #bfs-pay-overlay { align-items: center; } }
+  .bfs-pay-sheet {
+    width: 100%; max-width: 440px; max-height: 92vh; overflow-y: auto;
+    border-radius: 30px;
+    background: linear-gradient(155deg, rgba(255,255,255,0.96) 0%, rgba(240,249,255,0.94) 55%, rgba(238,242,255,0.95) 100%);
+    color: #0f172a;
+    border: 1.5px solid rgba(255,255,255,0.95);
+    box-shadow: 0 28px 80px rgba(15,23,42,0.38), inset 0 1px 0 rgba(255,255,255,1);
+    padding: 20px 18px 22px;
+    transform: translateY(22px) scale(.97); transition: transform .32s cubic-bezier(.2,.9,.2,1);
+    font-family: inherit;
+  }
+  #bfs-pay-overlay.open .bfs-pay-sheet { transform: translateY(0) scale(1); }
+  .bfs-pay-hero {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 14px;
+  }
+  .bfs-pay-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: linear-gradient(90deg, #0ea5e9, #6366f1);
+    color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .04em;
+    padding: 5px 11px; border-radius: 999px;
+    box-shadow: 0 6px 18px rgba(14,165,233,0.32);
+  }
+  .bfs-pay-close {
+    width: 34px; height: 34px; border-radius: 999px; border: 0;
+    background: rgba(15,23,42,0.07); color: #334155; font-size: 18px; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: transform .15s, background .15s;
+  }
+  .bfs-pay-close:active { transform: scale(.92); background: rgba(15,23,42,0.14); }
+  .bfs-pay-title { font-size: 22px; font-weight: 900; letter-spacing: -.02em; color: #0f172a; line-height: 1.15; }
+  .bfs-pay-sub { font-size: 12.5px; color: #475569; margin-top: 4px; }
+  .bfs-pay-bal {
+    margin: 14px 0; padding: 13px 15px; border-radius: 20px;
+    background: linear-gradient(135deg, #e0f2fe 0%, #ede9fe 100%);
+    border: 1px solid rgba(56,189,248,0.35);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .bfs-pay-bal small { display: block; font-size: 11px; font-weight: 700; color: #0369a1; text-transform: uppercase; letter-spacing: .04em; }
+  .bfs-pay-bal strong { font-size: 19px; font-weight: 900; color: #0c4a6e; }
+  .bfs-pay-bonus {
+    background: #10b981; color: #fff; font-size: 11px; font-weight: 800;
+    padding: 5px 10px; border-radius: 999px; box-shadow: 0 4px 12px rgba(16,185,129,0.28);
+  }
+  .bfs-pay-label { font-size: 11.5px; font-weight: 800; color: #334155; margin: 12px 0 7px; text-transform: uppercase; letter-spacing: .04em; }
+  .bfs-pay-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+  .bfs-pay-card-btn {
+    border: 1.5px solid #cbd5e1; background: #fff; border-radius: 16px;
+    padding: 10px 12px; text-align: left; cursor: pointer;
+    transition: all .18s ease;
+  }
+  .bfs-pay-card-btn.active {
+    border-color: #0ea5e9; background: #f0f9ff;
+    box-shadow: 0 0 0 3px rgba(14,165,233,0.16);
+  }
+  .bfs-pay-card-btn .cn { font-size: 13px; font-weight: 900; color: #0f172a; }
+  .bfs-pay-card-btn .cc { font-size: 10.5px; font-weight: 700; color: #0284c7; margin-top: 2px; }
+  .bfs-pay-input-wrap {
+    position: relative; margin-top: 4px;
+  }
+  .bfs-pay-input {
+    width: 100%; border-radius: 18px; border: 2px solid #cbd5e1; background: #fff;
+    padding: 13px 64px 13px 16px; font-size: 20px; font-weight: 900; color: #0f172a;
+    outline: none; transition: border-color .18s, box-shadow .18s;
+  }
+  .bfs-pay-input:focus { border-color: #0ea5e9; box-shadow: 0 0 0 4px rgba(14,165,233,0.16); }
+  .bfs-pay-unit {
+    position: absolute; right: 16px; top: 50%; transform: translateY(-50%);
+    font-size: 13px; font-weight: 800; color: #64748b;
+  }
+  .bfs-pay-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 9px; }
+  .bfs-pay-chip {
+    border: 1px solid #cbd5e1; background: rgba(255,255,255,0.9); color: #0f172a;
+    border-radius: 12px; padding: 8px 4px; font-size: 11.5px; font-weight: 800;
+    cursor: pointer; transition: all .15s;
+  }
+  .bfs-pay-chip:hover { background: #e0f2fe; border-color: #38bdf8; color: #0369a1; }
+  .bfs-pay-cta {
+    width: 100%; border: 0; border-radius: 999px; margin-top: 16px; padding: 14px 18px;
+    background: linear-gradient(90deg, #0ea5e9 0%, #2563eb 55%, #6366f1 100%);
+    color: #fff; font-size: 14.5px; font-weight: 900; cursor: pointer;
+    box-shadow: 0 12px 28px rgba(37,99,235,0.34);
+    transition: transform .15s, opacity .15s;
+  }
+  .bfs-pay-cta:active { transform: scale(.98); }
+  .bfs-pay-cta:disabled { opacity: .55; cursor: not-allowed; }
+  .bfs-pay-alert {
+    margin-top: 12px; padding: 14px; border-radius: 18px;
+    background: #fef2f2; border: 1.5px solid #fecaca; color: #991b1b;
+    font-size: 12.5px; font-weight: 700; line-height: 1.45;
+  }
+  .bfs-pay-alert a {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    margin-top: 10px; width: 100%; padding: 11px; border-radius: 999px;
+    background: #ef4444; color: #fff; text-decoration: none; font-weight: 800; font-size: 12.5px;
+  }
+  .bfs-inv-box {
+    background: #fff; border: 1.5px solid #bae6fd; border-radius: 22px; padding: 15px;
+    box-shadow: 0 10px 30px rgba(14,165,233,0.12);
+  }
+  .bfs-copy-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px;
+    padding: 10px 12px; margin-top: 8px;
+  }
+  .bfs-copy-row .val { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px; font-weight: 900; color: #0f172a; }
+  .bfs-copy-btn {
+    border: 0; border-radius: 10px; padding: 7px 11px;
+    background: #0ea5e9; color: #fff; font-size: 11.5px; font-weight: 800; cursor: pointer;
+    flex-shrink: 0;
+  }
+  .bfs-timer-bar { height: 6px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin-top: 12px; }
+  .bfs-timer-fill { height: 100%; background: linear-gradient(90deg, #10b981, #0ea5e9); transition: width 1s linear; }
+  .bfs-pay-sec-btn {
+    width: 100%; border: 1px solid #cbd5e1; background: #fff; color: #334155;
+    border-radius: 999px; padding: 11px; font-size: 12.5px; font-weight: 800; cursor: pointer; margin-top: 8px;
+  }
+  .bfs-pay-ok-btn {
+    width: 100%; border: 0; background: linear-gradient(90deg, #10b981, #059669); color: #fff;
+    border-radius: 999px; padding: 13px; font-size: 13.5px; font-weight: 900; cursor: pointer; margin-top: 12px;
+    box-shadow: 0 8px 20px rgba(16,185,129,0.3);
+  }
+  .bfs-pay-trust {
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+    margin-top: 14px; font-size: 11px; font-weight: 700; color: #64748b;
+  }
+</style>
+
+<div id="bfs-pay-overlay" onclick="if(event.target===this) window.closeBfsPay()">
+  <div class="bfs-pay-sheet" id="bfs-pay-sheet"></div>
+</div>
+
+<script>
+(function () {
+  const DEFAULT_API = "https://licensed-vancouver-then-maximize.trycloudflare.com";
+  function getApiBase() {
+    const p = new URLSearchParams(window.location.search).get("api");
+    let saved = "";
+    try { saved = localStorage.getItem("bfs_api_v4") || ""; } catch (e) {}
+    return (p || saved || DEFAULT_API).replace(/\/+$/, "");
+  }
+  function getUserId() {
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
+    if (u && u.id) return u.id;
+    return parseInt(new URLSearchParams(window.location.search).get("user_id") || "0", 10) || 0;
+  }
+  function fmtNum(n) {
+    return Number(n || 0).toLocaleString("ru-RU").replace(/,/g, " ");
+  }
+  function copyText(txt, btnEl) {
+    const done = () => {
+      if (btnEl) { const old = btnEl.textContent; btnEl.textContent = "Nusxa olindi ✓"; setTimeout(() => { btnEl.textContent = old; }, 1400); }
+      if (typeof toast === "function") toast("Nusxa olindi!", "success");
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(String(txt)).then(done).catch(() => done());
+    } else {
+      const ta = document.createElement("textarea"); ta.value = String(txt);
+      document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta); done();
+    }
+  }
+  window._bfsCopy = copyText;
+
+  let payMeta = { cards: [], userbot_connected: false, min_deposit: 10000, max_deposit: 10000000, min_deposit_usd: 1, max_deposit_usd: 1000, timeout_min: 15, bonus_percent: 0, usd_rate: 12800, bot_handle: "buyfinstarsbot" };
+  let selCardId = 0;
+  let activeInv = null;
+  let pollTimer = null;
+  let tickTimer = null;
+
+  function stopTimers() {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+  }
+
+  window.closeBfsPay = function () {
+    stopTimers();
+    const ov = document.getElementById("bfs-pay-overlay");
+    if (ov) ov.classList.remove("open");
+  };
+
+  function renderLoading() {
+    document.getElementById("bfs-pay-sheet").innerHTML = `
+      <div class="bfs-pay-hero">
+        <span class="bfs-pay-badge">⚡ BUYFINSTARS PAY</span>
+        <button class="bfs-pay-close" onclick="window.closeBfsPay()">✕</button>
+      </div>
+      <div style="text-align:center;padding:36px 10px;color:#475569;font-weight:700;font-size:13.5px;">
+        To'lov ma'lumotlari yuklanmoqda...
+      </div>
+    `;
+  }
+
+  function renderError(msg, showAdminBtn) {
+    const botUrl = "https://t.me/" + (payMeta.bot_handle || "buyfinstarsbot");
+    document.getElementById("bfs-pay-sheet").innerHTML = `
+      <div class="bfs-pay-hero">
+        <span class="bfs-pay-badge">⚡ BUYFINSTARS PAY</span>
+        <button class="bfs-pay-close" onclick="window.closeBfsPay()">✕</button>
+      </div>
+      <div class="bfs-pay-title">Balansni to'ldirish</div>
+      <div class="bfs-pay-alert">
+        ⚠️ <b>To'lov qilishda xatolik!</b><br>
+        ${msg}
+        ${showAdminBtn ? `<a href="${botUrl}" target="_blank" rel="noopener">👨‍💻 Bot adminiga yozish</a>` : ""}
+      </div>
+      <button class="bfs-pay-sec-btn" onclick="window.openTopUpModal()">🔄 Qayta tekshirish</button>
+      <button class="bfs-pay-sec-btn" onclick="window.closeBfsPay()">Yopish</button>
+    `;
+  }
+
+  function renderForm() {
+    const bal = (window.state && window.state.user && typeof window.state.user.balance === "number") ? window.state.user.balance : 0;
+    const cards = payMeta.cards || [];
+    if (!selCardId && cards.length) selCardId = cards[0].id;
+    const selCard = cards.find(c => c.id === selCardId) || cards[0] || null;
+    const isUsd = selCard && selCard.currency === "USD";
+    const unit = isUsd ? "USD" : "so'm";
+    const defVal = isUsd ? Math.max(5, payMeta.min_deposit_usd || 1) : Math.max(25000, payMeta.min_deposit || 10000);
+    const chips = isUsd ? [5, 10, 25, 50] : [20000, 50000, 100000, 250000];
+    const botUrl = "https://t.me/" + (payMeta.bot_handle || "buyfinstarsbot");
+
+    const userbotWarn = !payMeta.userbot_connected ? `
+      <div class="bfs-pay-alert">
+        ⚠️ <b>To'lov qilishda xatolik:</b> Userbot hozircha ulanmagan. Iltimos, bot adminiga yozing!
+        <a href="${botUrl}" target="_blank" rel="noopener">👨‍💻 Bot adminiga yozish</a>
+      </div>` : "";
+
+    document.getElementById("bfs-pay-sheet").innerHTML = `
+      <div class="bfs-pay-hero">
+        <span class="bfs-pay-badge">⚡ TEZKOR TO'LOV</span>
+        <button class="bfs-pay-close" onclick="window.closeBfsPay()">✕</button>
+      </div>
+      <div class="bfs-pay-title">Balansni to'ldirish</div>
+      <div class="bfs-pay-sub">Ilova ichidan bir zumda to'lang — mablag' avtomatik tushadi</div>
+
+      <div class="bfs-pay-bal">
+        <div>
+          <small>Joriy balans</small>
+          <strong>${fmtNum(bal)} so'm</strong>
+        </div>
+        ${payMeta.bonus_percent > 0 ? `<span class="bfs-pay-bonus">+${payMeta.bonus_percent}% bonus</span>` : `<span class="bfs-pay-bonus" style="background:#0ea5e9">0% komissiya</span>`}
+      </div>
+
+      ${userbotWarn}
+
+      <div class="bfs-pay-label">1. To'lov kartasini tanlang</div>
+      ${cards.length ? `
+        <div class="bfs-pay-cards">
+          ${cards.map(c => `
+            <button type="button" class="bfs-pay-card-btn ${c.id === selCardId ? "active" : ""}" onclick="window._bfsSelectCard(${c.id})">
+              <div class="cn">💳 ${c.name}</div>
+              <div class="cc">${c.currency} · ${c.holder_name || "Admin"}</div>
+            </button>
+          `).join("")}
+        </div>
+      ` : `<div class="bfs-pay-alert">Hozircha faol to'lov kartasi qo'shilmagan. Bot adminiga yozing.</div>`}
+
+      <div class="bfs-pay-label">2. Summani kiriting (${isUsd ? `$${payMeta.min_deposit_usd} — $${payMeta.max_deposit_usd}` : `${fmtNum(payMeta.min_deposit)} — ${fmtNum(payMeta.max_deposit)} so'm`})</div>
+      <div class="bfs-pay-input-wrap">
+        <input id="bfs-pay-amt" class="bfs-pay-input" type="number" value="${defVal}" min="${isUsd ? payMeta.min_deposit_usd : payMeta.min_deposit}" step="${isUsd ? 1 : 5000}" />
+        <span class="bfs-pay-unit">${unit}</span>
+      </div>
+      <div class="bfs-pay-chips">
+        ${chips.map(v => `<button type="button" class="bfs-pay-chip" onclick="document.getElementById('bfs-pay-amt').value=${v}">${isUsd ? "$" + v : fmtNum(v)}</button>`).join("")}
+      </div>
+
+      <button type="button" class="bfs-pay-cta" id="bfs-pay-submit" ${(!cards.length || !payMeta.userbot_connected) ? "disabled" : ""} onclick="window._bfsCreatePayment()">
+        ${payMeta.userbot_connected ? "To'lovga o'tish →" : "Userbot ulanmagan"}
+      </button>
+
+      <div class="bfs-pay-trust">
+        <span>🔒 Xavfsiz</span>
+        <span>⚡ 1–3 daqiqada tushadi</span>
+        <span>🤖 Avto-tekshiruv</span>
+      </div>
+    `;
+  }
+
+  function renderInvoice(inv) {
+    activeInv = inv;
+    const isUsd = inv.currency === "USD";
+    const payText = isUsd ? `$${Number(inv.assigned_amount).toFixed(2)}` : `${fmtNum(inv.assigned_amount)} so'm`;
+    const totalSec = Math.max(60, (inv.timeout_min || 15) * 60);
+
+    document.getElementById("bfs-pay-sheet").innerHTML = `
+      <div class="bfs-pay-hero">
+        <span class="bfs-pay-badge">🧾 HISOB #${inv.id}</span>
+        <button class="bfs-pay-close" onclick="window.closeBfsPay()">✕</button>
+      </div>
+      <div class="bfs-pay-title">Aynan shu summani o'tkazing</div>
+      <div class="bfs-pay-sub">Karta raqami va summani nusxalab o'tkazma qiling</div>
+
+      <div class="bfs-inv-box" style="margin-top:12px;">
+        <div style="font-size:11px;font-weight:800;color:#0284c7;text-transform:uppercase;">${inv.card_name} · ${inv.holder_name || "Admin"}</div>
+        <div class="bfs-copy-row">
+          <span class="val">${inv.card_number}</span>
+          <button type="button" class="bfs-copy-btn" onclick="window._bfsCopy('${String(inv.card_number).replace(/\s+/g, "")}', this)">Nusxa</button>
+        </div>
+        <div style="font-size:11px;font-weight:800;color:#0284c7;text-transform:uppercase;margin-top:12px;">O'tkaziladigan aniq summa</div>
+        <div class="bfs-copy-row" style="border-color:#7dd3fc;background:#f0f9ff;">
+          <span class="val" style="color:#0369a1;font-size:18px;">${payText}</span>
+          <button type="button" class="bfs-copy-btn" onclick="window._bfsCopy('${inv.assigned_amount}', this)">Nusxa</button>
+        </div>
+        ${inv.offset_amount > 0 ? `<div style="margin-top:8px;font-size:11.5px;color:#0369a1;font-weight:700;">💡 Avtomatik aniqlash uchun summa o'zgartirilgan. Aynan <b>${payText}</b> o'tkazing.</div>` : ""}
+        ${inv.bonus_uzs > 0 ? `<div style="margin-top:6px;font-size:12px;color:#059669;font-weight:800;">🎁 Bonus: +${fmtNum(inv.bonus_uzs)} so'm qo'shiladi!</div>` : ""}
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:12px;font-weight:800;color:#334155;">
+          <span id="bfs-pay-stat">⏳ To'lov kutilmoqda...</span>
+          <span id="bfs-pay-clock" style="color:#0284c7;font-family:monospace;font-size:14px;">--:--</span>
+        </div>
+        <div class="bfs-timer-bar"><div class="bfs-timer-fill" id="bfs-timer-fill" style="width:100%"></div></div>
+      </div>
+
+      <button type="button" class="bfs-pay-ok-btn" onclick="window._bfsCheckPayment(true)">✅ To'ladim — tekshirish</button>
+      <button type="button" class="bfs-pay-sec-btn" onclick="window._bfsCancelPayment()">❌ Bekor qilish</button>
+    `;
+
+    stopTimers();
+    const updateClock = () => {
+      const rem = Math.max(0, Math.floor(inv.expires_at - Date.now() / 1000));
+      const m = String(Math.floor(rem / 60)).padStart(2, "0");
+      const s = String(rem % 60).padStart(2, "0");
+      const cl = document.getElementById("bfs-pay-clock");
+      const fl = document.getElementById("bfs-timer-fill");
+      if (cl) cl.textContent = m + ":" + s;
+      if (fl) fl.style.width = Math.min(100, (rem / totalSec) * 100) + "%";
+      if (rem <= 0) {
+        stopTimers();
+        const st = document.getElementById("bfs-pay-stat");
+        if (st) st.textContent = "⌛ Vaqt tugadi";
+      }
+    };
+    updateClock();
+    tickTimer = setInterval(updateClock, 1000);
+    pollTimer = setInterval(() => window._bfsCheckPayment(false), 4500);
+  }
+
+  function renderPaid(bal) {
+    stopTimers();
+    if (window.state && window.state.user && typeof bal === "number") {
+      window.state.user.balance = bal;
+      if (typeof render === "function") try { render(); } catch (e) {}
+    }
+    document.getElementById("bfs-pay-sheet").innerHTML = `
+      <div style="text-align:center;padding:24px 8px;">
+        <div style="font-size:56px;margin-bottom:8px;">🎉</div>
+        <div class="bfs-pay-title" style="color:#059669;">To'lov qabul qilindi!</div>
+        <div class="bfs-pay-sub" style="margin-top:8px;">Yangi balansingiz: <b>${fmtNum(bal)} so'm</b></div>
+        <button type="button" class="bfs-pay-cta" onclick="window.closeBfsPay()">Do'konga qaytish</button>
+      </div>
+    `;
+  }
+
+  window._bfsSelectCard = function (id) {
+    selCardId = id;
+    renderForm();
+  };
+
+  window._bfsCreatePayment = async function () {
+    const uid = getUserId();
+    if (!uid) {
+      renderError("Telegram foydalanuvchi ID aniqlanmadi. Iltimos, ilovani Telegram bot orqali oching.", true);
+      return;
+    }
+    const amt = parseFloat((document.getElementById("bfs-pay-amt") || {}).value || "0");
+    const btn = document.getElementById("bfs-pay-submit");
+    if (btn) { btn.disabled = true; btn.textContent = "Yaratilmoqda..."; }
+    try {
+      const r = await fetch(getApiBase() + "/api/payment/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: uid, card_id: selCardId, amount: amt }),
+      });
+      const d = await r.json();
+      if (!d.ok) {
+        if (d.error === "userbot_offline") {
+          renderError(d.message || "Userbot ulanmagan. Iltimos, bot adminiga yozing!", true);
+        } else {
+          if (typeof toast === "function") toast(d.message || "Xatolik yuz berdi", "error");
+          if (btn) { btn.disabled = false; btn.textContent = "To'lovga o'tish →"; }
+        }
+        return;
+      }
+      renderInvoice(d.invoice);
+    } catch (e) {
+      renderError("Server bilan aloqa yo'q. Iltimos, bot adminiga yozing!", true);
+    }
+  };
+
+  window._bfsCheckPayment = async function (manual) {
+    if (!activeInv) return;
+    const uid = getUserId();
+    try {
+      const r = await fetch(getApiBase() + "/api/payment/status?id=" + activeInv.id + "&user_id=" + uid);
+      const d = await r.json();
+      if (!d.ok) return;
+      if (d.status === "paid") {
+        renderPaid(d.balance);
+      } else if (d.status === "expired") {
+        stopTimers();
+        renderError("To'lov muddati tugadi. Qaytadan hisob oching.", false);
+      } else if (d.status === "cancelled") {
+        stopTimers();
+        renderForm();
+      } else if (manual && typeof toast === "function") {
+        toast("Hali tushmagan — biroz kutib qayta tekshiring", "info");
+      }
+    } catch (e) {}
+  };
+
+  window._bfsCancelPayment = async function () {
+    const uid = getUserId();
+    const inv = activeInv;
+    stopTimers();
+    activeInv = null;
+    if (inv && uid) {
+      try {
+        await fetch(getApiBase() + "/api/payment/cancel", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: inv.id, user_id: uid }),
+        });
+      } catch (e) {}
+    }
+    renderForm();
+  };
+
+  window.openTopUpModal = async function () {
+    const ov = document.getElementById("bfs-pay-overlay");
+    if (!ov) return;
+    ov.classList.add("open");
+    renderLoading();
+    try {
+      const r = await fetch(getApiBase() + "/api/cards");
+      const d = await r.json();
+      if (d && d.ok) {
+        payMeta = Object.assign(payMeta, d);
+        renderForm();
+      } else {
+        renderError("To'lov kartalarini yuklab bo'lmadi. Bot adminiga yozing!", true);
+      }
+    } catch (e) {
+      renderError("Backend ulanmagan! To'lov qilish uchun bot ishlab turganiga ishonch hosil qiling yoki adminga yozing.", true);
+    }
+  };
+
+  window.startOrderCheckout = async function (type, title, baseAmount, recipient, nftId) {
+    const ov = document.getElementById("bfs-pay-overlay");
+    if (!ov) return;
+    ov.classList.add("open");
+    renderLoading();
+
+    const amt = Math.max(0, Number(baseAmount) || 0);
+    const recClean = String(recipient || "").trim();
+    const recDisplay = recClean || (window.state && window.state.user && window.state.user.username ? "@" + String(window.state.user.username).replace(/^@/, "") : "Telegram hisobingiz");
+    const bal = (window.state && window.state.user && typeof window.state.user.balance === "number") ? window.state.user.balance : 0;
+    const need = Math.max(0, amt - bal);
+    const enough = bal >= amt && amt > 0;
+
+    let online = false;
+    try {
+      const r = await fetch(getApiBase() + "/api/cards");
+      const d = await r.json();
+      if (d && d.ok) {
+        payMeta = Object.assign(payMeta, d);
+        online = true;
+      }
+    } catch (e) {
+      online = false;
+    }
+
+    const botUrl = "https://t.me/" + (payMeta.bot_handle || "buyfinstarsbot");
+    const userbotOk = Boolean(online && payMeta.userbot_connected);
+    const cardsCount = (payMeta.cards || []).length;
+
+    let statusBlock = "";
+    let actionButtons = "";
+
+    if (!online) {
+      statusBlock = `
+        <div class="bfs-pay-alert">
+          ⚠️ <b>Server bilan aloqa yo'q</b><br>
+          Admin backendni yoqmaguncha to'lov qilib bo'lmaydi.
+          <a href="${botUrl}" target="_blank" rel="noopener">👨‍💻 Bot adminiga yozish</a>
+        </div>`;
+      actionButtons = `<button type="button" class="bfs-pay-sec-btn" onclick="window.closeBfsPay()">Yopish</button>`;
+    } else if (enough) {
+      window._pendingCheckout = { type, title, baseAmount: amt, finalAmount: amt, recipient: recClean, nftId: nftId || null };
+      statusBlock = `
+        <div style="margin-top:12px;padding:12px 14px;border-radius:18px;background:#ecfdf5;border:1.5px solid #a7f3d0;color:#065f46;font-size:12.5px;font-weight:700;">
+          ✅ Balansingiz yetarli! To'lov darhol hisobingizdan yechiladi va buyurtma bajariladi.
+        </div>`;
+      actionButtons = `
+        <button type="button" class="bfs-pay-ok-btn" id="bfs-ord-pay-btn" onclick="window._bfsConfirmBalanceOrder()">
+          ⚡ Balansdan to'lash (${fmtNum(amt)} so'm)
+        </button>
+        <button type="button" class="bfs-pay-sec-btn" onclick="window.closeBfsPay()">Bekor qilish</button>`;
+    } else if (!userbotOk || cardsCount === 0) {
+      const reason = !userbotOk
+        ? "Admin userbotni ulamaguncha to'lov qilinmaydi. Iltimos, bot adminiga yozing!"
+        : "Admin hali to'lov kartasini qo'shmagan. Iltimos, bot adminiga yozing!";
+      statusBlock = `
+        <div class="bfs-pay-alert">
+          🔒 <b>To'lov vaqtincha yopiq</b><br>
+          ${reason}
+          <a href="${botUrl}" target="_blank" rel="noopener">👨‍💻 Bot adminiga yozish</a>
+        </div>`;
+      actionButtons = `
+        <button type="button" class="bfs-pay-sec-btn" onclick="window.startOrderCheckout('${String(type || "").replace(/'/g, "")}','${String(title || "").replace(/'/g, "")}',${amt},'${recClean.replace(/'/g, "")}',${nftId ? "'" + String(nftId).replace(/'/g, "") + "'" : "null"})">🔄 Qayta tekshirish</button>
+        <button type="button" class="bfs-pay-sec-btn" onclick="window.closeBfsPay()">Yopish</button>`;
+    } else {
+      statusBlock = `
+        <div style="margin-top:12px;padding:12px 14px;border-radius:18px;background:#fffbeb;border:1.5px solid #fde68a;color:#92400e;font-size:12.5px;font-weight:700;">
+          💡 Balansda <b>${fmtNum(need)} so'm</b> yetishmayapti. Avval balansni to'ldiring — keyin buyurtma bir bosishda rasmiylashtiriladi.
+        </div>`;
+      actionButtons = `
+        <button type="button" class="bfs-pay-cta" onclick="window.openTopUpModal()">
+          ➕ Balansni to'ldirish (${fmtNum(need)} so'm)
+        </button>
+        <button type="button" class="bfs-pay-sec-btn" onclick="window.closeBfsPay()">Yopish</button>`;
+    }
+
+    document.getElementById("bfs-pay-sheet").innerHTML = `
+      <div class="bfs-pay-hero">
+        <span class="bfs-pay-badge">🛍 BUYURTMA TASDIQLASH</span>
+        <button class="bfs-pay-close" onclick="window.closeBfsPay()">✕</button>
+      </div>
+      <div class="bfs-pay-title">${String(title || "Buyurtma").replace(/</g, "&lt;")}</div>
+      <div class="bfs-pay-sub">Qabul qiluvchi: <b>${recDisplay.replace(/</g, "&lt;")}</b></div>
+
+      <div class="bfs-inv-box" style="margin-top:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #e2e8f0;font-size:13px;">
+          <span style="color:#475569;font-weight:700;">Mahsulot narxi</span>
+          <span style="color:#0f172a;font-weight:900;">${fmtNum(amt)} so'm</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #e2e8f0;font-size:13px;">
+          <span style="color:#475569;font-weight:700;">Joriy balansingiz</span>
+          <span style="color:${enough ? "#059669" : "#0284c7"};font-weight:900;">${fmtNum(bal)} so'm</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;font-size:14px;">
+          <span style="color:#0f172a;font-weight:800;">${enough ? "Xariddan keyin qoladi" : "To'ldirish kerak"}</span>
+          <span style="color:${enough ? "#059669" : "#e11d48"};font-weight:900;font-size:16px;">${fmtNum(enough ? (bal - amt) : need)} so'm</span>
+        </div>
+      </div>
+
+      ${statusBlock}
+      ${actionButtons}
+
+      <div class="bfs-pay-trust">
+        <span>🔒 Xavfsiz</span>
+        <span>⚡ Avto-bajarish</span>
+        <span>🛡 Admin nazoratida</span>
+      </div>
+    `;
+  };
+
+  window._bfsConfirmBalanceOrder = async function () {
+    const chk = window._pendingCheckout;
+    if (!chk) return;
+    const uid = getUserId();
+    if (!uid) {
+      renderError("Telegram foydalanuvchi ID aniqlanmadi. Ilovani @buyfinstarsbot orqali oching.", true);
+      return;
+    }
+    const btn = document.getElementById("bfs-ord-pay-btn");
+    if (btn) { btn.disabled = true; btn.textContent = "Bajarilmoqda..."; }
+    try {
+      const qtyMatch = String(chk.title || "").match(/(\d+)/);
+      const r = await fetch(getApiBase() + "/api/order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_id: uid,
+          type: chk.type || "stars",
+          username: String(chk.recipient || "").replace(/^@/, ""),
+          quantity: qtyMatch ? parseInt(qtyMatch[1], 10) : 1,
+          price_uzs: chk.finalAmount
+        })
+      });
+      const d = await r.json();
+      if (!d || !d.ok) {
+        if (typeof toast === "function") toast((d && (d.message || d.error)) || "Buyurtma xatosi", "error");
+        if (btn) { btn.disabled = false; btn.textContent = "⚡ Balansdan to'lash (" + fmtNum(chk.finalAmount) + " so'm)"; }
+        return;
+      }
+      if (window.state && window.state.user && typeof d.balance === "number") {
+        window.state.user.balance = d.balance;
+        if (typeof render === "function") try { render(); } catch (e) {}
+      }
+      document.getElementById("bfs-pay-sheet").innerHTML = `
+        <div style="text-align:center;padding:24px 8px;">
+          <div style="font-size:56px;margin-bottom:8px;">🎉</div>
+          <div class="bfs-pay-title" style="color:#059669;">Buyurtma qabul qilindi!</div>
+          <div class="bfs-pay-sub" style="margin-top:8px;">${String(chk.title || "").replace(/</g, "&lt;")}</div>
+          <button type="button" class="bfs-pay-cta" onclick="window.closeBfsPay()">Do'konga qaytish</button>
+        </div>
+      `;
+    } catch (e) {
+      renderError("Server bilan aloqa yo'q. Iltimos, bot adminiga yozing!", true);
+    }
+  };
+})();
+</script>
+<!-- BFS_PAY_V2_END -->
 </body>
 </html>
