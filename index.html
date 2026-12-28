@@ -47,7 +47,7 @@
   }
 
   .app {
-    position: relative; z-index: 1;
+    position: relative; z-index: 1; width: 100%; overflow-x: hidden;
     max-width: 480px; margin: 0 auto;
     padding: calc(12px + env(safe-area-inset-top)) 14px calc(var(--nav-h) + 32px + env(safe-area-inset-bottom));
   }
@@ -197,10 +197,11 @@
   .pill.active { background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff; border-color: transparent; }
 
   .panel { background: var(--glass-strong); border: 1px solid var(--border); border-radius: 22px; padding: 12px; box-shadow: var(--shadow-sm); margin-bottom: 12px; }
-  .list-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 8px; border-bottom: 1px solid var(--line); }
+  .list-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 6px; border-bottom: 1px solid var(--line); width: 100%; overflow: hidden; }
   .list-row:last-child { border-bottom: none; }
   .list-row.locked { opacity: 0.62; }
-  .row-l { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .row-l { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+  .row-l > div:last-child { min-width: 0; flex: 1; }
   .row-ico { width: 42px; height: 42px; border-radius: 13px; flex-shrink: 0; background: #eef4ff; display: grid; place-items: center; font-size: 20px; overflow: hidden; }
   .row-ico img { width: 100%; height: 100%; object-fit: cover; }
   .row-title { font-size: 13.5px; font-weight: 750; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -638,7 +639,7 @@ function giftCardHTML(g, idx) {
     <div class="item-card" onclick='openGiftBuy(${JSON.stringify(g).replace(/'/g, "&#39;")})'>
       <div class="item-media" style="${g.backdrop ? `background:${esc(g.backdrop)}` : ""}">${media}</div>
       <div class="item-title">${esc(g.name)}</div>
-      <div class="item-price"><span class="price-chip">${fmtPrice(g.price_uzs)}</span></div>
+      <div class="item-price"><span class="price-chip">${g.price_uzs > 0 ? fmtPrice(g.price_uzs) : "Narxsiz"}</span>${g.stars ? `<span style="font-size:11px;font-weight:800;color:#b45309">${g.stars}⭐</span>` : ""}</div>
     </div>`;
 }
 
@@ -835,15 +836,7 @@ async function renderGiftsTab() {
   const rentBox = document.getElementById("rentBox");
   if (state.giftTab === "rent") {
     grid.style.display = "none"; rentBox.style.display = "block";
-    rentBox.innerHTML = `<div class="empty">Yuklanmoqda...</div>`;
-    try {
-      const r = await apiGet("/api/aeon/rent?category=gifts");
-      rentBox.innerHTML = (r.items || []).length ? r.items.slice(0, 30).map(it => `
-        <div class="list-row">
-          <div><div class="row-title">${esc(it.name || it.title || it.slug || "Ijara")}</div><div class="row-sub">${fmtPrice(it.price_uzs || it.price_per_day_uzs || 0)}</div></div>
-          <button class="btn btn-primary btn-sm" onclick="toast('Bot orqali ijaraga olish')">Ijara</button>
-        </div>`).join("") : `<div class="empty">${esc(r.message || "Ijara katalogi bo'sh")}</div>`;
-    } catch (e) { rentBox.innerHTML = `<div class="empty">Server bilan aloqa yo'q</div>`; }
+    loadRentCategory(state.rentCat || "gifts");
     return;
   }
   rentBox.style.display = "none"; grid.style.display = "grid";
@@ -860,6 +853,94 @@ async function renderGiftsTab() {
   } else {
     grid.innerHTML = state.gifts.length ? state.gifts.map(giftCardHTML).join("") : `<div class="empty" style="grid-column:1/-1">Giftlar server ulanganda ko'rinadi</div>`;
   }
+}
+
+
+async function loadRentCategory(cat) {
+  state.rentCat = cat;
+  const rentBox = document.getElementById("rentBox");
+  const cats = [
+    ["gifts", "🎁 NFT Gift"],
+    ["usernames", "✨ Username"],
+    ["numbers", "📱 Nomer"]
+  ];
+  const pillsHtml = `<div class="pills" style="margin-bottom:8px">${cats.map(([k, lbl]) =>
+    `<button class="pill ${cat === k ? "active" : ""}" onclick="loadRentCategory('${k}')">${lbl}</button>`
+  ).join("")}</div>`;
+  rentBox.innerHTML = pillsHtml + `<div class="empty">Yuklanmoqda...</div>`;
+  try {
+    const r = await apiGet(`/api/aeon/rent?category=${encodeURIComponent(cat)}`);
+    const items = r.items || [];
+    if (!items.length) {
+      rentBox.innerHTML = pillsHtml + `<div class="empty">${esc(r.message || "Ijara katalogi bo'sh")}</div>`;
+      return;
+    }
+    rentBox.innerHTML = pillsHtml + items.slice(0, 40).map(it => {
+      const ico = esc(it.emoji || "⏳");
+      const media = it.image_url
+        ? `<img src="${esc(proxyUrl(it.image_url))}" loading="lazy" onerror="this.replaceWith('${ico}')">`
+        : ico;
+      const pDay = Number(it.price_per_day_uzs || it.price_uzs || 0);
+      const subTxt = pDay > 0
+        ? `1 kun: <b>${fmtPrice(pDay)}</b> · ${it.min_days || 1}–${it.max_days || 30} kun`
+        : `${it.min_days || 1}–${it.max_days || 30} kun`;
+      return `
+        <div class="list-row">
+          <div class="row-l">
+            <div class="row-ico">${media}</div>
+            <div>
+              <div class="row-title">${esc(it.name || "Ijara NFT")}</div>
+              <div class="row-sub">${subTxt}</div>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-sm" style="flex-shrink:0" onclick='openRentSheet(${JSON.stringify(it).replace(/'/g, "&#39;")})'>Ijara</button>
+        </div>`;
+    }).join("");
+  } catch (e) {
+    rentBox.innerHTML = pillsHtml + `<div class="empty">Server bilan aloqa yo'q</div>`;
+  }
+}
+
+function openRentSheet(it) {
+  const pDay = Number(it.price_per_day_uzs || it.price_uzs || 0);
+  const minD = Number(it.min_days || 1);
+  const maxD = Number(it.max_days || 30);
+  const defD = Math.min(maxD, Math.max(minD, Number(it.default_days || 7)));
+  const dayChoices = [1, 3, 7, 14, 30].filter(d => d >= minD && d <= maxD);
+  if (!dayChoices.length) dayChoices.push(defD);
+  openSheet(`
+    <h3>⏳ ${esc(it.name || "Ijara")}</h3>
+    ${it.image_url ? `<div style="text-align:center;margin-bottom:10px"><img src="${esc(proxyUrl(it.image_url))}" style="width:110px;height:110px;object-fit:contain;border-radius:18px;background:#eef4ff;padding:8px"></div>` : ""}
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between"><span class="row-sub">1 kunlik narx</span><b>${pDay > 0 ? fmtPrice(pDay) : "—"}</b></div>
+      <div style="display:flex;justify-content:space-between;margin-top:6px"><span class="row-sub">Muddat chegarasi</span><b>${minD} – ${maxD} kun</b></div>
+    </div>
+    <div class="field">
+      <label>Necha kunga ijaraga olasiz?</label>
+      <div class="pills" style="margin-bottom:4px">${dayChoices.map(d => `<button type="button" class="pill ${d === defD ? "active" : ""}" onclick="document.getElementById('rentDays').value=${d};updateRentTotal(${pDay});this.parentNode.querySelectorAll('.pill').forEach(x=>x.classList.remove('active'));this.classList.add('active')">${d} kun</button>`).join("")}</div>
+      <input class="input" id="rentDays" type="number" min="${minD}" max="${maxD}" value="${defD}" oninput="updateRentTotal(${pDay})" />
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick='submitRentOrder(${JSON.stringify(it).replace(/'/g, "&#39;")})'>Ijaraga olish · <span id="rentTotal">${fmtPrice(pDay * defD)}</span></button>
+  `);
+}
+function updateRentTotal(pDay) {
+  const d = Math.max(1, Number(document.getElementById("rentDays")?.value || 1));
+  const el = document.getElementById("rentTotal");
+  if (el) el.textContent = fmtPrice(pDay * d);
+}
+async function submitRentOrder(it) {
+  const days = Math.max(1, Number(document.getElementById("rentDays")?.value || 7));
+  const pDay = Number(it.price_per_day_uzs || it.price_uzs || 0);
+  const total = Math.round(pDay * days);
+  if (!it.nft_address) return toast("Ijara manzili topilmadi");
+  if (!state.online) return toast("Server bilan aloqa yo'q");
+  try {
+    const res = await apiPost("/api/aeon/rent/order", {
+      user_id: USER_ID, nft_address: it.nft_address, days, price_uzs: total, name: it.name || "Ijara"
+    });
+    if (res.ok) { toast(`Ijara buyurtma #${res.order_id} qabul qilindi!`); closeSheet(); loadUser(); }
+    else toast(res.message || res.error || "Xatolik");
+  } catch (e) { toast("Server xatosi"); }
 }
 
 async function openNftListings(gid, name) {
@@ -906,6 +987,7 @@ async function submitStars() {
   await submitOrder("stars", "stars", q * state.starPrice, q);
 }
 async function submitOrder(type, refId, priceUzs, qty = 1, itemName = '') {
+  if (Number(priceUzs) <= 0) return toast('Narx aniqlanmadi — ilovani yangilab ko\'ring');
   const target = (document.getElementById("ordTarget")?.value || "").trim();
   if (!target) return toast("@username kiriting");
   if (!state.online) return toast("Server bilan aloqa yo'q");
