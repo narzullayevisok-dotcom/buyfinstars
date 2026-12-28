@@ -4604,5 +4604,195 @@ ADMIN_PIN = "${state.settings.clientLock}"
 })();
 </script>
 <!-- BFS_WOW_END -->
+<!-- BFS_CATALOG_3D_START -->
+<style id="bfs-cat3d-style">
+  #bfs-cat-fab {
+    position: fixed; right: 14px; bottom: 86px; z-index: 45;
+    border: 1.5px solid rgba(255,255,255,0.9);
+    background: linear-gradient(135deg, #0ea5e9, #2563eb);
+    color: #fff; font-size: 12px; font-weight: 900;
+    padding: 10px 14px; border-radius: 999px; cursor: pointer;
+    box-shadow: 0 12px 28px rgba(14,165,233,0.42);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  #bfs-cat-modal {
+    position: fixed; inset: 0; z-index: 9997; display: none;
+    align-items: flex-end; justify-content: center; padding: 10px;
+    background: rgba(15,23,42,0.46); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  }
+  #bfs-cat-modal.open { display: flex; }
+  @media (min-width: 560px) { #bfs-cat-modal { align-items: center; } }
+  .bfs-cat-sheet {
+    width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
+    border-radius: 30px; padding: 18px;
+    background: linear-gradient(160deg, rgba(255,255,255,0.97), rgba(224,242,254,0.95));
+    color: #0f172a; border: 1.5px solid #fff;
+    box-shadow: 0 28px 80px rgba(3,105,161,0.34);
+  }
+  .bfs-cat-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin: 10px 0; }
+  .bfs-cat-tab {
+    flex-shrink: 0; border: 1px solid #bae6fd; background: #fff; color: #0369a1;
+    border-radius: 999px; padding: 7px 12px; font-size: 11.5px; font-weight: 800; cursor: pointer;
+  }
+  .bfs-cat-tab.active { background: linear-gradient(90deg, #0ea5e9, #2563eb); color: #fff; border-color: transparent; }
+  .bfs-cat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin-top: 8px; }
+  .bfs-3d-card {
+    position: relative; border-radius: 18px; padding: 11px;
+    background: #fff; border: 1.5px solid #e0f2fe;
+    box-shadow: 0 8px 22px rgba(2,132,199,0.10);
+    transition: transform .18s ease, box-shadow .18s ease;
+    transform-style: preserve-3d; cursor: pointer;
+  }
+  .bfs-3d-card:hover { transform: perspective(700px) rotateX(4deg) rotateY(-4deg) translateY(-2px); box-shadow: 0 14px 30px rgba(2,132,199,0.20); }
+  .bfs-3d-card.oos { opacity: .68; background: #f8fafc; border-color: #e2e8f0; }
+  .bfs-3d-name { font-size: 12.5px; font-weight: 900; color: #0f172a; line-height: 1.25; }
+  .bfs-3d-usd { font-size: 10.5px; font-weight: 700; color: #64748b; margin-top: 2px; }
+  .bfs-3d-uzs { font-size: 13.5px; font-weight: 900; color: #0284c7; margin-top: 5px; }
+  .bfs-3d-pill {
+    display: inline-block; margin-top: 6px; padding: 3px 8px; border-radius: 999px;
+    font-size: 10px; font-weight: 800;
+  }
+  .bfs-3d-pill.in { background: #dcfce7; color: #166534; }
+  .bfs-3d-pill.out { background: #fee2e2; color: #991b1b; }
+  .bfs-gift-media {
+    width: 100%; height: 96px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden; margin-bottom: 8px; font-size: 42px;
+  }
+  .bfs-gift-media img { width: 100%; height: 100%; object-fit: contain; }
+</style>
+
+<button id="bfs-cat-fab" type="button" onclick="window.openPdfGamesCatalog()">🎮 Katalog & Giftlar</button>
+
+<div id="bfs-cat-modal" onclick="if(event.target===this) this.classList.remove('open')">
+  <div class="bfs-cat-sheet" id="bfs-cat-sheet"></div>
+</div>
+
+<script>
+(function () {
+  const DEFAULT_API = "https://sara-framed-wet-essential.trycloudflare.com";
+  function apiBase() {
+    const p = new URLSearchParams(window.location.search).get("api");
+    let sv = "";
+    try { sv = localStorage.getItem("bfs_api_v4") || ""; } catch (e) {}
+    return (p || sv || DEFAULT_API).replace(/\/+$/, "");
+  }
+  function uid() {
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
+    return (u && u.id) ? u.id : (parseInt(new URLSearchParams(window.location.search).get("user_id") || "0", 10) || 0);
+  }
+  function fmt(n) { return Number(n || 0).toLocaleString("ru-RU").replace(/,/g, " "); }
+  function esc(s) { return String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+  function proxyUrl(u) {
+    if (!u) return "";
+    if (/^https?:\/\//i.test(u)) return apiBase() + "/api/media-proxy?url=" + encodeURIComponent(u);
+    return u;
+  }
+
+  let gamesData = [];
+  let activeSlug = "pubg-mobile";
+
+  window.openPdfGamesCatalog = async function (slug) {
+    if (slug) activeSlug = slug;
+    const modal = document.getElementById("bfs-cat-modal");
+    const sheet = document.getElementById("bfs-cat-sheet");
+    modal.classList.add("open");
+    sheet.innerHTML = `<div style="text-align:center;padding:30px;font-weight:800;color:#0369a1;">Katalog yuklanmoqda...</div>`;
+    try {
+      const r = await fetch(apiBase() + "/api/pdf-games");
+      const d = await r.json();
+      if (d && d.ok && Array.isArray(d.games)) gamesData = d.games;
+    } catch (e) {}
+    renderCatSheet();
+  };
+
+  window._bfsCatTab = function (slug) {
+    activeSlug = slug;
+    renderCatSheet();
+  };
+
+  window._bfsPickItem = async function (slug, key, name, priceUzs, avail) {
+    if (!avail) {
+      const userId = uid();
+      if (!userId) {
+        if (typeof toast === "function") toast("Bu mahsulot hozircha mavjud emas. Xabar olish uchun @buyfinstarsbot orqali kiring!", "info");
+        return;
+      }
+      try {
+        const r = await fetch(apiBase() + "/api/stock-alert", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user_id: userId, brand: slug, item_key: key, item_name: name }),
+        });
+        const d = await r.json();
+        if (typeof toast === "function") toast((d && d.message) || "Kelganida bot orqali xabar beramiz!", "success");
+      } catch (e) {
+        if (typeof toast === "function") toast("Bu mavjud emas — kelganida xabar beramiz!", "info");
+      }
+      return;
+    }
+    document.getElementById("bfs-cat-modal").classList.remove("open");
+    if (typeof window.startOrderCheckout === "function") {
+      window.startOrderCheckout("game", `${name} (${slug})`, priceUzs, "");
+    }
+  };
+
+  function renderCatSheet() {
+    const sheet = document.getElementById("bfs-cat-sheet");
+    const tabs = gamesData.map(g => `
+      <button type="button" class="bfs-cat-tab ${activeSlug === g.slug ? "active" : ""}" onclick="window._bfsCatTab('${esc(g.slug)}')">
+        ${g.logo_url ? `<img src="${esc(proxyUrl(g.logo_url))}" style="width:14px;height:14px;border-radius:4px;vertical-align:middle;margin-right:4px;" onerror="this.style.display='none'">` : esc(g.icon) + " "}${esc(g.name)}
+      </button>
+    `).join("") + `<button type="button" class="bfs-cat-tab ${activeSlug === "aeon-gifts" ? "active" : ""}" onclick="window._bfsCatTab('aeon-gifts')">🎁 AEON Giftlar</button>`;
+
+    let bodyHtml = "";
+    if (activeSlug === "aeon-gifts") {
+      const gifts = (window.state && Array.isArray(window.state.liveGifts) && window.state.liveGifts.length) ? window.state.liveGifts : [];
+      bodyHtml = gifts.length
+        ? `<div class="bfs-cat-grid">${gifts.map(g => {
+            const bg = g.backdrop || "linear-gradient(135deg,#e0f2fe,#ede9fe)";
+            const img = g.img ? `<img src="${esc(proxyUrl(g.img))}" alt="${esc(g.name)}" onerror="this.parentNode.innerHTML='${esc(g.emoji || "🎁")}'">` : esc(g.emoji || "🎁");
+            return `<div class="bfs-3d-card" onclick="window._bfsPickItem('aeon-gift','${esc(g.id)}','${esc(g.name)}',${Number(g.price || 0)},true)">
+              <div class="bfs-gift-media" style="background:${esc(bg)};">${img}</div>
+              <div class="bfs-3d-name">${esc(g.name)}</div>
+              <div class="bfs-3d-uzs">${g.price ? fmt(g.price) + " so'm" : "Narx API dan"}</div>
+              <span class="bfs-3d-pill in">Mavjud</span>
+            </div>`;
+          }).join("")}</div>`
+        : `<div style="text-align:center;padding:24px;color:#475569;font-size:12.5px;font-weight:700;">AEON API ulanmagan yoki giftlar hali sinxronlanmagan. Admin panel → <b>API & Healthy</b> bo'limidan AEON kalitini yoqing.</div>`;
+    } else {
+      const g = gamesData.find(x => x.slug === activeSlug) || gamesData[0];
+      if (!g) {
+        bodyHtml = `<div style="text-align:center;padding:24px;color:#475569;font-weight:700;">Katalog yuklanmadi — bot ishlayotganini tekshiring.</div>`;
+      } else {
+        bodyHtml = `<div class="bfs-cat-grid">${(g.items || []).map(it => {
+          const av = !!it.available;
+          const stockTxt = (typeof it.stock === "number" && it.stock > 0) ? ` · Qoldiq: ${it.stock}` : "";
+          return `<div class="bfs-3d-card ${av ? "" : "oos"}" onclick="window._bfsPickItem('${esc(g.slug)}','${esc(it.key)}','${esc(it.name)}',${Number(it.price_uzs || 0)},${av})">
+            <div class="bfs-3d-name">${esc(it.name)}</div>
+            <div class="bfs-3d-usd">$${Number(it.price_usd || 0).toFixed(2)}${stockTxt}</div>
+            <div class="bfs-3d-uzs">${fmt(it.price_uzs || 0)} so'm</div>
+            <span class="bfs-3d-pill ${av ? "in" : "out"}">${av ? "Mavjud" : "🔔 Kelganda xabar berish"}</span>
+          </div>`;
+        }).join("")}</div>`;
+      }
+    }
+
+    sheet.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="font-size:18px;font-weight:900;color:#0f172a;">🎮 O'yinlar va Giftlar Katalogi</div>
+          <div style="font-size:11.5px;color:#475569;">Har 5 daqiqada YuPay & AEON dan jonli yangilanadi</div>
+        </div>
+        <button type="button" onclick="document.getElementById('bfs-cat-modal').classList.remove('open')" style="width:32px;height:32px;border-radius:999px;border:0;background:#e2e8f0;font-weight:900;cursor:pointer;">✕</button>
+      </div>
+      <div class="bfs-cat-tabs">${tabs}</div>
+      ${bodyHtml}
+    `;
+  }
+})();
+</script>
+<!-- BFS_CATALOG_3D_END -->
 </body>
 </html>
