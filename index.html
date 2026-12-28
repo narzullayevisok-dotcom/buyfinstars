@@ -3,14 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Suno Stars — Telegram Mini App Do'kon</title>
+  <title>BUYFINSTARS — Telegram Mini App</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -593,68 +591,67 @@
   </style>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-  /* === BuyFinStars Premium Intro Splash === */
+  /* === BUYFINSTARS Glass Intro Splash === */
   #bfs-splash {
     position: fixed; inset: 0; z-index: 99999;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    background: radial-gradient(circle at 50% 35%, #172554 0%, #0b1120 55%, #020617 100%);
-    transition: opacity 0.55s cubic-bezier(.22,1,.36,1), transform 0.55s cubic-bezier(.22,1,.36,1), visibility 0.55s;
+    background: radial-gradient(circle at 50% 35%, #172554 0%, #070d1d 58%, #020617 100%);
+    transition: opacity .5s cubic-bezier(.22,1,.36,1), transform .5s cubic-bezier(.22,1,.36,1), visibility .5s;
   }
   #bfs-splash.bfs-hide { opacity: 0; transform: scale(1.04); visibility: hidden; pointer-events: none; }
-  .bfs-splash-orb {
-    position: relative; width: 108px; height: 108px; border-radius: 30px;
-    background: linear-gradient(135deg, rgba(56,189,248,.22), rgba(168,85,247,.22));
-    border: 1px solid rgba(255,255,255,.18);
-    box-shadow: 0 24px 60px rgba(56,189,248,.28), inset 0 1px 0 rgba(255,255,255,.35);
-    display: flex; align-items: center; justify-content: center;
-    animation: bfsFloat 2.4s ease-in-out infinite;
-    backdrop-filter: blur(18px);
+  .bfs-orb {
+    width: 102px; height: 102px; border-radius: 28px;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, rgba(56,189,248,.22), rgba(167,139,250,.22));
+    border: 1px solid rgba(255,255,255,.22);
+    box-shadow: 0 24px 64px rgba(56,189,248,.3), inset 0 1px 0 rgba(255,255,255,.35);
+    backdrop-filter: blur(20px);
+    animation: bfsFloat 2.3s ease-in-out infinite;
   }
-  .bfs-splash-orb::after {
-    content: ''; position: absolute; inset: -14px; border-radius: 38px;
-    background: radial-gradient(circle, rgba(250,204,21,.28), transparent 70%);
-    filter: blur(12px); z-index: -1; animation: bfsPulse 2s ease-in-out infinite;
-  }
-  .bfs-splash-title {
-    margin-top: 22px; font-size: 26px; font-weight: 900; letter-spacing: -0.02em;
+  .bfs-st {
+    margin-top: 20px; font-size: 25px; font-weight: 900; letter-spacing: .04em;
     background: linear-gradient(90deg, #e0f2fe, #fde047, #c4b5fd, #e0f2fe);
-    background-size: 240% 100%;
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-    animation: bfsShimmer 2.4s linear infinite;
+    background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: bfsShim 2.2s linear infinite;
   }
-  .bfs-splash-sub { margin-top: 6px; font-size: 12px; color: rgba(203,213,225,.82); font-weight: 600; }
-  .bfs-splash-bar {
-    margin-top: 22px; width: 170px; height: 4px; border-radius: 999px;
-    background: rgba(255,255,255,.12); overflow: hidden;
+  .bfs-bar { margin-top: 18px; width: 164px; height: 4px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; }
+  .bfs-bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #38bdf8, #facc15, #a78bfa); animation: bfsLoad 1.05s ease forwards; }
+  @keyframes bfsFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  @keyframes bfsShim { 0% { background-position: 0% 50%; } 100% { background-position: 220% 50%; } }
+  @keyframes bfsLoad { to { width: 100%; } }
+  @keyframes bfsPopIn { 0% { opacity: 0; transform: translateY(16px) scale(.92); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+  .bfs-popup-card {
+    animation: bfsPopIn .38s cubic-bezier(.22,1,.36,1) both;
+    background: linear-gradient(160deg, rgba(15,23,42,.92) 0%, rgba(30,27,75,.94) 55%, rgba(12,74,110,.92) 100%);
+    border: 1px solid rgba(255,255,255,.22);
+    box-shadow: 0 30px 70px rgba(2,6,23,.75), inset 0 1px 0 rgba(255,255,255,.24);
+    backdrop-filter: blur(26px);
   }
-  .bfs-splash-bar > span {
-    display: block; height: 100%; width: 0%; border-radius: 999px;
-    background: linear-gradient(90deg, #38bdf8, #facc15, #a855f7);
-    animation: bfsLoad 1.15s cubic-bezier(.22,1,.36,1) forwards;
+  .bfs-popup-glow {
+    position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
+    width: 145px; height: 145px; border-radius: 999px;
+    background: radial-gradient(circle, rgba(250,204,21,.36), rgba(56,189,248,.16) 55%, transparent 72%);
+    filter: blur(18px); pointer-events: none;
   }
-  @keyframes bfsFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
-  @keyframes bfsPulse { 0%,100% { opacity: .55; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.06); } }
-  @keyframes bfsShimmer { 0% { background-position: 0% 50%; } 100% { background-position: 240% 50%; } }
-  @keyframes bfsLoad { 0% { width: 8%; } 65% { width: 78%; } 100% { width: 100%; } }
+  .bfs-offline-bar {
+    margin: 6px 12px 2px; padding: 9px 12px; border-radius: 14px;
+    background: rgba(159,18,57,.42); border: 1px solid rgba(251,113,133,.5);
+    color: #ffe4e6; font-size: 11px; font-weight: 700; text-align: center; backdrop-filter: blur(12px);
+  }
 </style>
 </head>
 <body>
 
-  <!-- BuyFinStars Premium Intro Splash -->
   <div id="bfs-splash">
-    <div class="bfs-splash-orb">
-      <svg viewBox="0 0 80 80" width="66" height="66" style="filter:drop-shadow(0 6px 18px rgba(250,204,21,.55))">
-        <defs>
-          <linearGradient id="bfsStarG" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#fef08a"/><stop offset="45%" stop-color="#facc15"/><stop offset="100%" stop-color="#f59e0b"/>
-          </linearGradient>
-        </defs>
-        <path d="M40 6l9.8 20.5L72 29.8 55.6 45.4 59.8 68 40 57 20.2 68l4.2-22.6L8 29.8l22.2-3.3L40 6z" fill="url(#bfsStarG)" stroke="#fef9c3" stroke-width="2" stroke-linejoin="round"/>
+    <div class="bfs-orb">
+      <svg viewBox="0 0 80 80" width="60" height="60" style="filter:drop-shadow(0 6px 18px rgba(250,204,21,.6))">
+        <defs><linearGradient id="bfsSG" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#facc15"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient></defs>
+        <path d="M40 6l9.8 20.5L72 29.8 55.6 45.4 59.8 68 40 57 20.2 68l4.2-22.6L8 29.8l22.2-3.3L40 6z" fill="url(#bfsSG)" stroke="#fef9c3" stroke-width="2" stroke-linejoin="round"/>
       </svg>
     </div>
-    <div class="bfs-splash-title">BuyFinStars</div>
-    <div class="bfs-splash-sub">Telegram Stars · Premium · NFT</div>
-    <div class="bfs-splash-bar"><span></span></div>
+    <div class="bfs-st" id="bfsSplashTitle">BUYFINSTARS</div>
+    <div style="font-size:12px;color:rgba(203,213,225,.8);margin-top:6px;font-weight:600;">Telegram Stars · Premium · NFT</div>
+    <div class="bfs-bar"><i></i></div>
   </div>
 
   <div class="desktop-backdrop"></div>
@@ -668,6 +665,7 @@
       <div class="garland" id="garlandBar"></div>
 
       <!-- Broadcast Ad Banner (configurable from Admin) -->
+      <div id="bfsOfflineSlot"></div>
       <div id="adBannerSlot" class="px-3 pt-1"></div>
 
       <!-- Main Store Viewport -->
@@ -702,7 +700,7 @@
           <span id="fabInitials">IN</span>
         </button>
       </div>
-      <div class="text-center text-[11px] text-slate-300/70 pb-2 tracking-wide" id="botHandleFooter">@sunostarsbot</div>
+      <div class="text-center text-[11px] text-slate-300/70 pb-2 tracking-wide" id="botHandleFooter">@buyfinstarsbot</div>
     </div>
 
   </div>
@@ -728,29 +726,29 @@
 
     // === USER'S LIVE FIREBASE REALTIME DATABASE CONFIG ===
     const DEFAULT_FIREBASE_CONFIG = {
-      apiKey: "AIzaSyCCkFdA6M1mxbB0dJPOh3Yzd1Dp6lpPOqI",
-      authDomain: "iq1bott.firebaseapp.com",
-      databaseURL: "https://iq1bott-default-rtdb.firebaseio.com",
-      projectId: "iq1bott",
-      storageBucket: "iq1bott.firebasestorage.app",
+      apiKey: "",
+      authDomain: "none.firebaseapp.com",
+      databaseURL: "https://none-default-rtdb.firebaseio.com",
+      projectId: "none",
+      storageBucket: "none.firebasestorage.app",
       messagingSenderId: "883264451249",
       appId: "1:883264451249:web:0ec2d1357f954795fd6890",
       measurementId: "G-YBR2CPEYD0"
     };
 
-    const STORAGE_KEY = 'sunostars_v1_state';
-    const FB_STORAGE_KEY = 'sunostars_v1_firebase';
+    const STORAGE_KEY = 'bfs_glass_state_v4';
+    const FB_STORAGE_KEY = 'bfs_unused_v4';
 
     // Default complete database schema (1:1 Firebase Firestore collection mapping)
     function createDefaultState() {
       return {
         settings: {
-          botName: "Suno Stars",
-          botHandle: "@sunostarsbot",
+          botName: "BUYFINSTARS",
+          botHandle: "@buyfinstarsbot",
           storePublicMode: true,
           autoLockMinutes: 30,
           requireSubGate: false,
-          subGateTitle: "Davom etish uchun kanallarga obuna bo'ling",
+          subGateTitle: "Iltimos, davom etish uchun kanallarga a'zo bo'ling!",
           snowIntensity: 60,
           showGarland: true,
           showSnowCaps: true,
@@ -758,20 +756,20 @@
           showCountdown: true,
           countdownTarget: "2027-01-01T00:00:00+05:00",
           themeMode: "night",
-          showPromoPopupOnStart: true,
+          showPromoPopupOnStart: false,
           referralPercent: 3,
-          supportUsername: "@sunostars_support",
+          supportUsername: "@buyfinstars_support",
           supportNote: "Odatda 2-5 daqiqa ichida javob beramiz."
         },
         user: {
-          id: 718492011,
-          name: "isok",
-          username: "@Narzullayevisok",
-          initials: "IN",
+          id: 0,
+          name: "—",
+          username: "",
+          initials: "?",
           balance: 0,
           spent: 0,
-          referrals: 2,
-          refEarned: 6900,
+          referrals: 0,
+          refEarned: 0,
           favorites: ["nft-2"],
           myRentals: []
         },
@@ -875,17 +873,10 @@
           { id: "nft-5", name: "Plush Pepe", number: "#0124", rentPrice: 1200, buyPrice: 4900000, emoji: "🐸", image: ASSETS.pepeHeart, bg: "from-emerald-800 to-teal-950", rarity: "Legendary", available: true },
           { id: "nft-6", name: "Angel Bear", number: "#0058", rentPrice: 450, buyPrice: 980000, emoji: "🧸", image: ASSETS.angelBear, bg: "from-blue-800 to-indigo-950", rarity: "Epic", available: true }
         ],
-        leaderboard: [
-          { id: "lb-1", name: "Fayoz Hakimov", initials: "FH", amount: 174000, color: "from-indigo-500 to-blue-600" },
-          { id: "lb-2", name: "Bint Sadr", initials: "BS", amount: 174000, color: "from-rose-500 to-pink-600" },
-          { id: "lb-3", name: "Azimov", initials: "AZ", amount: 164500, color: "from-amber-500 to-orange-600" },
-          { id: "lb-4", name: "Sardorbek", initials: "SB", amount: 105500, color: "from-emerald-500 to-teal-600" },
-          { id: "lb-5", name: "Bek", initials: "BK", amount: 60000, color: "from-violet-500 to-purple-600" },
-          { id: "lb-6", name: "Baxtiyorvich702", initials: "BV", amount: 51000, color: "from-sky-500 to-cyan-600" }
-        ],
+        leaderboard: [],
         leaderboardSubtitle: "Haftaning eng faollari · 126 kishi",
         channels: [
-          { id: "ch-1", title: "Suno Stars News", url: "https://t.me/sunostarsnews", handle: "@sunostarsnews", active: true }
+          { id: "ch-1", title: "BUYFINSTARS News", url: "https://t.me/sunostarsnews", handle: "@sunostarsnews", active: true }
         ],
         ads: {
           topBannerActive: false,
@@ -923,88 +914,16 @@
             }
           ]
         },
-        liveFeed: [
-          { id: "lv-1", text: "Pyc*** 50 Stars · 2 soat oldin" },
-          { id: "lv-2", text: "San*** 100 Stars · 1 soat oldin" },
-          { id: "lv-3", text: "Ibr*** 50 Stars · 2 soat oldin" },
-          { id: "lv-4", text: "Azm*** 3 oy Premium · 3 soat oldin" }
-        ],
-        paymentMethods: [
-          { id: "pm-1", name: "Uzcard / Humo", card: "8600 1234 5678 9012", owner: "ISOK NARZULLAYEV", note: "To'lov izohiga buyurtma ID sini yozing", active: true },
-          { id: "pm-2", name: "Humo (Tezkor)", card: "9860 1122 3344 5566", owner: "ISOK NARZULLAYEV", note: "Chekni saqlab qo'ying", active: true },
-          { id: "pm-3", name: "Click / Payme", card: "9860 5544 3322 1100", owner: "SUNO STARS SERVICE", note: "Avtomatik tekshiruvga tayyor", active: true }
-        ],
+        liveFeed: [],
+        paymentMethods: [],
         promoCodes: [
           { id: "pc-1", code: "NEWYEAR2027", type: "percent", value: 10, limit: 100, used: 14, active: true },
           { id: "pc-2", code: "SUNO5000", type: "fixed", value: 5000, limit: 50, used: 8, active: true }
         ],
-        users: [
-          { id: 718492011, name: "isok", username: "@Narzullayevisok", balance: 0, spent: 0, orders: 0, banned: false, joined: "2026-12-20" },
-          { id: 612098341, name: "Fayoz Hakimov", username: "@fayoz_h", balance: 25000, spent: 174000, orders: 4, banned: false, joined: "2026-12-01" },
-          { id: 523901122, name: "Azimov", username: "@azimov_uz", balance: 12000, spent: 164500, orders: 3, banned: false, joined: "2026-12-05" },
-          { id: 489120033, name: "Bek", username: "@bek_707", balance: 0, spent: 60000, orders: 2, banned: false, joined: "2026-12-12" }
-        ],
-        orders: [
-          {
-            id: "ORD-482910",
-            type: "stars",
-            title: "100 Telegram Stars",
-            recipient: "@fayoz_h",
-            amount: 23000,
-            userName: "Fayoz Hakimov",
-            userId: 612098341,
-            method: "Uzcard / Humo",
-            note: "Chek #9921",
-            status: "completed",
-            createdAt: "2026-12-27 17:15"
-          },
-          {
-            id: "ORD-519022",
-            type: "premium",
-            title: "Telegram Premium · 3 oy",
-            recipient: "@azimov_uz",
-            amount: 174000,
-            userName: "Azimov",
-            userId: 523901122,
-            method: "Click / Payme",
-            note: "ID yozildi",
-            status: "pending",
-            createdAt: "2026-12-27 18:40"
-          },
-          {
-            id: "ORD-603418",
-            type: "steam",
-            title: "Steam to'ldirish · $5",
-            recipient: "steam_bek707",
-            amount: 75000,
-            userName: "Bek",
-            userId: 489120033,
-            method: "Humo (Tezkor)",
-            note: "Login tekshirildi",
-            status: "pending",
-            createdAt: "2026-12-27 19:22"
-          },
-          {
-            id: "ORD-711205",
-            type: "topup",
-            title: "Balans to'ldirish",
-            recipient: "@Narzullayevisok",
-            amount: 50000,
-            userName: "isok",
-            userId: 718492011,
-            method: "Uzcard / Humo",
-            note: "To'lov qilindi",
-            status: "pending",
-            createdAt: "2026-12-27 19:50"
-          }
-        ],
-        tickets: [
-          { id: "TK-101", user: "@bek_707", message: "Steam balans qancha vaqtda tushadi?", reply: "Odatda 5-10 daqiqada tushadi.", status: "answered", time: "18:10" },
-          { id: "TK-102", user: "@fayoz_h", message: "500 stars uchun chegirma bormi?", reply: "", status: "open", time: "19:35" }
-        ],
-        broadcasts: [
-          { id: "BC-1", text: "Yangi yil muborak! Farishta ayiqcha sovg'asi sotuvda!", audience: "Barcha foydalanuvchilar", sentAt: "2026-12-27 12:00", reach: 126 }
-        ],
+        users: [],
+        orders: [],
+        tickets: [],
+        broadcasts: [],
         auditLog: [
           { time: "19:50", text: "Yangi to'lov so'rovi #ORD-711205 qabul qilindi" },
           { time: "19:22", text: "Steam buyurtma #ORD-603418 navbatda" },
@@ -1035,53 +954,9 @@
     let fbConnected = false;
     let fbIgnoringEcho = false;
 
-    function initFirebaseLive() {
-      try {
-        if (!window.firebase || !fbConfig || !fbConfig.databaseURL) return;
-        if (!firebase.apps.length) {
-          firebase.initializeApp(fbConfig);
-        }
-        fbDb = firebase.database();
-        fbDb.ref('.info/connected').on('value', (snap) => {
-          fbConnected = Boolean(snap.val());
-          updateFirebaseIndicator();
-        });
-        fbDb.ref('sunostars_state').on('value', (snap) => {
-          if (fbIgnoringEcho) return;
-          const remote = snap.val();
-          if (remote && typeof remote === 'object' && remote.settings) {
-            state = Object.assign(createDefaultState(), remote);
-            if (!state.ads.entryPopup) state.ads.entryPopup = createDefaultState().ads.entryPopup;
-            if (!Array.isArray(state.ads.pageAds)) state.ads.pageAds = createDefaultState().ads.pageAds;
-            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-      try { if (syncChannel) syncChannel.postMessage({ type: 'state_update', state }); } catch (e) {}
-            renderAll();
-          } else {
-            // Seed Firebase with default state on first connect
-            pushToFirebase();
-          }
-        }, (err) => {
-          console.warn('Firebase RTDB read warning:', err && err.message);
-          fbConnected = false;
-          updateFirebaseIndicator();
-        });
-      } catch (e) {
-        console.warn('Firebase init error:', e);
-      }
-    }
+    function initFirebaseLive() { /* disabled: live Python REST API used instead */ }
 
-    function pushToFirebase() {
-      if (!fbDb) return;
-      try {
-        fbIgnoringEcho = true;
-        fbDb.ref('sunostars_state').set(JSON.parse(JSON.stringify(state)))
-          .then(() => { fbConnected = true; updateFirebaseIndicator(); })
-          .catch((e) => console.warn('Firebase write warning:', e && e.message))
-          .finally(() => setTimeout(() => { fbIgnoringEcho = false; }, 180));
-      } catch (e) {
-        fbIgnoringEcho = false;
-      }
-    }
+    function pushToFirebase() {}
 
     function saveState(logMsg) {
       if (logMsg) {
@@ -1216,7 +1091,7 @@
         }
       }
       const handleEl = document.getElementById('botHandleFooter');
-      if (handleEl) handleEl.textContent = state.settings.botHandle || '@sunostarsbot';
+      if (handleEl) handleEl.textContent = state.settings.botHandle || '@buyfinstarsbot';
       const fab = document.getElementById('fabInitials');
       if (fab) fab.textContent = state.user.initials || 'IN';
     }
@@ -1281,13 +1156,7 @@
     // =========================================================================
     // MODE SWITCHING & MODALS
     // =========================================================================
-    function switchMode() {
-      currentMode = 'store';
-      const storeApp = document.getElementById('storeApp');
-      if (storeApp) storeApp.classList.remove('hidden');
-      renderStore();
-      if (window.lucide) lucide.createIcons();
-    }
+    function switchMode() { currentMode = 'store'; const s = document.getElementById('storeApp'); if (s) s.classList.remove('hidden'); renderStore(); if (window.lucide) lucide.createIcons(); }
 
     function openModal(html) {
       const ov = document.getElementById('modalOverlay');
@@ -1306,7 +1175,7 @@
       if (e.target.id === 'modalOverlay') closeModal();
     });
 
-    function openFirebaseBadge() { toast('BuyFinStars live server ulangan', 'info'); }
+    function openFirebaseBadge() { toast('BUYFINSTARS Live', 'info'); }
 
     // =========================================================================
     // STORE MINI APP RENDERING
@@ -2128,7 +1997,7 @@
 
     // Referral Page
     function renderReferralPage() {
-      const link = `https://t.me/${(state.settings.botHandle || '@sunostarsbot').replace('@','')}?start=${state.user.id}`;
+      const link = `https://t.me/${(state.settings.botHandle || '@buyfinstarsbot').replace('@','')}?start=${state.user.id}`;
       return `
         ${backHeader("Do'stlarni taklif qilish")}
         <div class="glass snow-cap rounded-3xl p-5 text-center mb-3">
@@ -2244,24 +2113,27 @@
     // PROMO MODAL, NFT MODAL, CHECKOUT WITH UNIQUE ORDER ID
     // =========================================================================
     function openEntryPopupModal() {
-      const p = state.ads.entryPopup;
+      const p = state.ads && state.ads.entryPopup;
       if (!p || !p.enabled) return;
       const mediaHtml = p.mediaUrl ? (
         p.mediaType === 'video'
-          ? `<video src="${esc(p.mediaUrl)}" autoplay muted loop playsinline class="w-40 h-40 rounded-3xl object-cover shadow-2xl border-2 border-amber-300/60 mx-auto"></video>`
-          : `<img src="${esc(p.mediaUrl)}" class="w-36 h-36 rounded-3xl object-cover shadow-2xl border-2 border-amber-300/60 bear-float" alt="${esc(p.title)}"/>`
+          ? `<video src="${esc(p.mediaUrl)}" autoplay muted loop playsinline class="relative z-10 w-32 h-32 rounded-[26px] object-cover shadow-2xl border border-amber-300/50 mx-auto"></video>`
+          : `<img src="${esc(p.mediaUrl)}" class="relative z-10 w-32 h-32 rounded-[26px] object-cover shadow-2xl border border-amber-300/50 bear-float mx-auto" alt="${esc(p.title)}"/>`
       ) : '';
-      const btns = (p.buttons || []).map(b =>
-        `<button onclick="closeModal();handleAdAction('${esc(b.actionType||'tab')}','${esc(b.target||'gifts')}')" class="${esc(b.style||'btn-blue')} w-full py-3 rounded-full text-sm font-extrabold mb-2">${esc(b.label)}</button>`
-      ).join('');
+      const btns = (p.buttons || []).map((b, i) => {
+        const cls = i === 0 ? 'btn-gold' : 'glass border border-white/20 text-white';
+        const act = b.url ? `window.open('${esc(b.url)}','_blank')` : `handleAdAction('${esc(b.actionType||'tab')}','${esc(b.target||'home')}')`;
+        return `<button onclick="closeModal();${act}" class="${cls} w-full py-3 rounded-2xl text-sm font-extrabold mb-2">${esc(b.label)}</button>`;
+      }).join('');
       openModal(`
-        <div class="relative rounded-[30px] p-5 text-center bg-gradient-to-b from-blue-600/95 via-blue-800/95 to-indigo-950/95 border border-white/25 shadow-2xl snow-cap">
-          <button onclick="closeModal()" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-slate-950/50 text-white flex items-center justify-center hover:bg-slate-950/80"><i data-lucide="x" class="w-4 h-4"></i></button>
-          <div class="flex justify-center -mt-12 mb-2">${mediaHtml}</div>
-          ${p.badge ? `<span class="inline-block px-3 py-0.5 rounded-full bg-amber-300 text-slate-950 text-[11px] font-black mb-2">${esc(p.badge)}</span>` : ''}
+        <div class="bfs-popup-card relative rounded-[30px] p-6 pt-7 text-center overflow-hidden">
+          <div class="bfs-popup-glow"></div>
+          <button onclick="closeModal()" class="absolute top-3.5 right-3.5 z-20 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+          <div class="relative flex justify-center mb-4">${mediaHtml}</div>
+          ${p.badge ? `<span class="inline-block px-3 py-0.5 rounded-full bg-amber-300/20 border border-amber-300/40 text-amber-200 text-[11px] font-black mb-2">✨ ${esc(p.badge)}</span>` : ''}
           <h3 class="text-2xl font-black text-white">${esc(p.title)}</h3>
-          ${p.subtitle ? `<p class="text-xs text-sky-100/85 mt-1">${esc(p.subtitle)}</p>` : ''}
-          ${p.highlight ? `<div class="my-3 text-lg font-black text-amber-300">${esc(p.highlight)}</div>` : '<div class="my-2"></div>'}
+          ${p.subtitle ? `<p class="text-xs text-slate-300 mt-1.5">${esc(p.subtitle)}</p>` : ''}
+          ${p.highlight ? `<div class="my-3 text-2xl font-black text-amber-300">${esc(p.highlight)}</div>` : '<div class="my-3"></div>'}
           ${btns}
         </div>
       `);
@@ -3517,7 +3389,7 @@
 
     // 21. Firebase Connector
     function adminViewFirebase() {
-      const val = fbConfig ? JSON.stringify(fbConfig, null, 2) : `{\n  "apiKey": "AIzaSy...",\n  "authDomain": "your-app.firebaseapp.com",\n  "projectId": "your-app",\n  "storageBucket": "your-app.appspot.com",\n  "messagingSenderId": "123456789",\n  "appId": "1:123:web:abc"\n}`;
+      const val = fbConfig ? JSON.stringify(fbConfig, null, 2) : `{\n  "apiKey": "YOUR_KEY_HERE",\n  "authDomain": "your-app.firebaseapp.com",\n  "projectId": "your-app",\n  "storageBucket": "your-app.appspot.com",\n  "messagingSenderId": "123456789",\n  "appId": "1:123:web:abc"\n}`;
       return `
         <div class="glass rounded-2xl p-5 max-w-2xl">
           <div class="flex items-center justify-between mb-2">
@@ -3620,246 +3492,255 @@ ADMIN_PIN = "${state.settings.clientLock}"
   </script>
 
   <script>
-    // =========================================================================
-    // BuyFinStars Customer Storefront — Live Backend Bridge (Public API ONLY)
-    // =========================================================================
     (function () {
-      const DEFAULT_API_BASE = ''; // Masalan: 'https://bot.sizningdomen.uz'
+      const DEFAULT_API = "https://licensed-vancouver-then-maximize.trycloudflare.com";
       const params = new URLSearchParams(window.location.search);
-      const paramApi = params.get('api');
-      if (paramApi) {
-        try { localStorage.setItem('bfs_api_base', paramApi.replace(/\/+$/, '')); } catch (e) {}
-      }
-      const API_BASE = (paramApi || (function(){ try { return localStorage.getItem('bfs_api_base') || ''; } catch(e){ return ''; } })() || DEFAULT_API_BASE).replace(/\/+$/, '');
-      window.BFS_API_BASE = API_BASE;
+      const qApi = params.get("api");
+      if (qApi) { try { localStorage.setItem("bfs_api_v4", qApi.replace(/\/+$/, "")); } catch (e) {} }
+      const API_BASE = (qApi || (function () { try { return localStorage.getItem("bfs_api_v4") || ""; } catch (e) { return ""; } })() || DEFAULT_API).replace(/\/+$/, "");
 
       const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-      if (tg) {
-        try { tg.ready(); tg.expand(); } catch (e) {}
-      }
-
+      if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
       const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : null;
-      const paramUid = parseInt(params.get('user_id') || '0', 10) || 0;
-      const LIVE_UID = (tgUser && tgUser.id) ? tgUser.id : paramUid;
-      window.BFS_USER_ID = LIVE_UID;
-
-      function applyTgUserLocally() {
-        if (typeof state === 'undefined' || !state.user) return;
-        if (tgUser) {
-          state.user.id = tgUser.id;
-          const fn = [tgUser.first_name || '', tgUser.last_name || ''].join(' ').trim() || state.user.name;
-          state.user.name = fn;
-          state.user.username = tgUser.username ? ('@' + tgUser.username) : state.user.username;
-          const parts = fn.split(/\s+/).filter(Boolean);
-          state.user.initials = (parts.length >= 2 ? (parts[0][0] + parts[1][0]) : fn.slice(0, 2)).toUpperCase();
-        } else if (LIVE_UID) {
-          state.user.id = LIVE_UID;
-        }
-      }
+      const USER_ID = (tgUser && tgUser.id) ? tgUser.id : (parseInt(params.get("user_id") || "0", 10) || 0);
+      window.BFS_ONLINE = false;
 
       async function apiGet(path) {
         if (!API_BASE) return null;
         try {
-          const r = await fetch(API_BASE + path, { method: 'GET', mode: 'cors' });
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 7000);
+          const r = await fetch(API_BASE + path, { mode: "cors", signal: ctrl.signal });
+          clearTimeout(t);
           if (!r.ok) return null;
           return await r.json();
-        } catch (e) {
-          return null;
-        }
+        } catch (e) { return null; }
       }
 
       async function apiPost(path, body) {
-        if (!API_BASE) return null;
+        if (!API_BASE) return { ok: false, error: "Backendga ulanmagan" };
         try {
           const r = await fetch(API_BASE + path, {
-            method: 'POST',
-            mode: 'cors',
-            headers: { 'Content-Type': 'application/json' },
+            method: "POST", mode: "cors",
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify(body || {})
           });
           return await r.json();
-        } catch (e) {
-          return { ok: false, error: 'Server bilan aloqa xatosi' };
-        }
+        } catch (e) { return { ok: false, error: "Server bilan aloqa yoq" }; }
       }
 
-      async function syncAllFromBackend() {
-        applyTgUserLocally();
-        if (!API_BASE) {
-          if (typeof renderStore === 'function') renderStore();
+      function setOfflineUi(isOnline) {
+        window.BFS_ONLINE = isOnline;
+        const slot = document.getElementById("bfsOfflineSlot");
+        if (!slot) return;
+        slot.innerHTML = isOnline ? "" : `<div class="bfs-offline-bar">⚠ Backend ulanmagan — username, ID, narxlar va tolovlar faqat server ulanganda ishlaydi.</div>`;
+      }
+
+      async function syncLive() {
+        // Clear any stale arrays so ZERO fake data ever appears
+        state.orders = [];
+        state.leaderboard = [];
+        state.liveFeed = [];
+        state.paymentMethods = [];
+        state.user.id = 0;
+        state.user.name = "—";
+        state.user.username = "";
+        state.user.initials = "?";
+        state.user.balance = 0;
+
+        const cfg = await apiGet("/api/config");
+        if (!cfg || !cfg.ok) {
+          setOfflineUi(false);
+          if (typeof renderAll === "function") renderAll();
           return;
         }
+        setOfflineUi(true);
 
-        // 1. Public Config: background, snow, channels, ads
-        const cfg = await apiGet('/api/config');
-        if (cfg && cfg.ok) {
-          if (cfg.store_name && state.settings) {
-            state.settings.botName = cfg.store_name;
-            const st = document.querySelector('.bfs-splash-title');
-            if (st) st.textContent = cfg.store_name;
-          }
-          if (cfg.bg_image_url) {
-            document.documentElement.style.setProperty('--bg-image', 'url("' + cfg.bg_image_url + '")');
-          }
-          if (typeof cfg.snow_enabled === 'boolean' && state.settings) {
-            state.settings.snowIntensity = cfg.snow_enabled ? Math.max(state.settings.snowIntensity || 60, 45) : 0;
-          }
-          if (Array.isArray(cfg.channels)) {
-            state.channels = cfg.channels.map((c, i) => ({
-              id: c.id || ('ch-' + i),
-              title: c.title || c.username || 'Kanal',
-              url: c.url || (c.username ? ('https://t.me/' + String(c.username).replace(/^@/, '')) : '#'),
-              active: c.active !== false
-            }));
-          }
-          if (Array.isArray(cfg.ads) && cfg.ads.length > 0 && state.ads) {
-            const top = cfg.ads[0];
-            state.ads.topBannerActive = true;
-            state.ads.topBannerText = top.title || top.text || '';
-            if (top.url) state.ads.topBannerUrl = top.url;
-          }
-          if (cfg.mandatory_sub_enabled && LIVE_UID) {
-            const sub = await apiGet('/api/check-sub?user_id=' + encodeURIComponent(LIVE_UID));
-            if (sub && sub.ok && sub.subscribed === false) {
-              state.settings.requireSubGate = true;
-              subGateBypassed = false;
-              storeTab = 'subgate';
-            } else if (sub && sub.ok && sub.subscribed === true) {
-              subGateBypassed = true;
-            }
+        if (cfg.store_name) {
+          state.settings.botName = cfg.store_name;
+          const st = document.getElementById("bfsSplashTitle");
+          if (st) st.textContent = cfg.store_name;
+        }
+        if (cfg.bg_image_url) {
+          document.documentElement.style.setProperty("--bg-image", `url("${cfg.bg_image_url}")`);
+        }
+        if (typeof cfg.snow_enabled === "boolean") {
+          state.settings.snowIntensity = cfg.snow_enabled ? 60 : 0;
+        }
+        if (Array.isArray(cfg.channels)) {
+          state.channels = cfg.channels.map((c, i) => ({
+            id: c.id || ("ch-" + i),
+            title: c.title || c.chat_id || "Kanal",
+            url: c.invite_url || c.url || ("https://t.me/" + String(c.chat_id || "").replace(/^@/, "")),
+            active: true
+          }));
+        }
+        if (Array.isArray(cfg.ads) && cfg.ads.length > 0) {
+          const a = cfg.ads[0];
+          state.ads.topBannerActive = true;
+          state.ads.topBannerText = a.title || a.text || "";
+          state.ads.entryPopup = {
+            enabled: true,
+            mediaType: "image",
+            mediaUrl: a.image_url || ASSETS.angelBear,
+            badge: a.badge || "YANGI",
+            title: a.title || "BUYFINSTARS",
+            subtitle: a.text || "",
+            highlight: a.price_text || "",
+            buttons: [
+              ...(a.url ? [{ label: "Ochish / Azo bolish", url: a.url }] : []),
+              { label: "Dokonga otish", actionType: "tab", target: "home" }
+            ]
+          };
+          setTimeout(() => { if (typeof openEntryPopupModal === "function") openEntryPopupModal(); }, 1150);
+        }
+
+        if (cfg.mandatory_sub_enabled && USER_ID && state.channels.length) {
+          const sub = await apiGet("/api/check-sub?user_id=" + encodeURIComponent(USER_ID));
+          if (sub && sub.ok && sub.subscribed === false) {
+            state.settings.requireSubGate = true;
+            subGateBypassed = false;
+            storeTab = "subgate";
+          } else if (sub && sub.ok && sub.subscribed === true) {
+            subGateBypassed = true;
           }
         }
 
-        // 2. Top Buyers leaderboard
-        const top = await apiGet('/api/top-buyers');
-        if (top && top.ok && Array.isArray(top.buyers) && top.buyers.length > 0) {
-          state.leaderboard = top.buyers.map((b, i) => ({
-            id: 'lb-' + i,
-            name: b.name || 'Xaridor',
-            initials: b.initials || (b.name || 'X').slice(0, 2).toUpperCase(),
-            spent: Number(b.spent_uzs || b.spent || 0),
-            orders: Number(b.orders || 1)
+        const [cat, cardsRes, topRes, uRes] = await Promise.all([
+          apiGet("/api/catalog" + (USER_ID ? ("?user_id=" + encodeURIComponent(USER_ID)) : "")),
+          apiGet("/api/cards"),
+          apiGet("/api/top-buyers"),
+          USER_ID ? apiGet("/api/user?user_id=" + encodeURIComponent(USER_ID)) : Promise.resolve(null)
+        ]);
+
+        if (cardsRes && cardsRes.ok && Array.isArray(cardsRes.cards)) {
+          state.paymentMethods = cardsRes.cards.map((c) => ({
+            id: "pm-" + c.id,
+            name: (c.name || "Karta") + " (" + (c.currency || "UZS") + ")",
+            card: c.card_number || "",
+            owner: c.holder_name || "",
+            note: "",
+            active: true
           }));
         }
 
-        // 3. User live profile & balance
-        if (LIVE_UID) {
-          const uRes = await apiGet('/api/user?user_id=' + encodeURIComponent(LIVE_UID));
-          if (uRes && uRes.ok && uRes.user) {
-            state.user.id = uRes.user.user_id || LIVE_UID;
-            if (uRes.user.first_name) state.user.name = uRes.user.first_name;
-            if (uRes.user.username) state.user.username = '@' + String(uRes.user.username).replace(/^@/, '');
-            if (typeof uRes.user.balance_uzs === 'number') state.user.balance = uRes.user.balance_uzs;
-            if (typeof uRes.user.spent_uzs === 'number') state.user.spent = uRes.user.spent_uzs;
-            if (Array.isArray(uRes.orders) && uRes.orders.length) {
-              state.orders = uRes.orders.map(o => ({
-                id: String(o.order_id || o.id || ''),
-                type: o.type || 'stars',
-                title: o.title || o.product || 'Buyurtma',
-                recipient: o.recipient || o.username || '',
-                amount: Number(o.amount_uzs || o.price_uzs || o.amount || 0),
-                userName: state.user.name,
-                userId: state.user.id,
-                method: o.method || 'Balans',
-                note: o.status === 'completed' ? 'Bajarildi' : (o.status === 'pending' ? 'Tekshirilmoqda' : ''),
-                status: o.status === 'done' ? 'completed' : (o.status || 'pending'),
-                createdAt: o.created_at || ''
-              }));
-            }
-          }
+        if (topRes && topRes.ok && Array.isArray(topRes.buyers)) {
+          const colors = ["from-indigo-500 to-blue-600", "from-rose-500 to-pink-600", "from-amber-500 to-orange-600", "from-emerald-500 to-teal-600"];
+          state.leaderboard = topRes.buyers.map((b, i) => ({
+            id: "lb-" + i,
+            name: b.name || "Xaridor",
+            initials: b.initials || (b.name || "X").slice(0, 2).toUpperCase(),
+            amount: Number(b.spent_uzs || b.spent || 0),
+            color: colors[i % colors.length]
+          }));
+          state.leaderboardSubtitle = "Haqiqiy xaridorlar · " + state.leaderboard.length + " kishi";
         }
 
-        // 4. Live Catalog (prices, gifts, nfts, games with logo_url)
-        const cat = await apiGet('/api/catalog' + (LIVE_UID ? ('?user_id=' + encodeURIComponent(LIVE_UID)) : ''));
-        if (cat && cat.ok) {
-          if (typeof cat.user_balance_uzs === 'number') state.user.balance = cat.user_balance_uzs;
-          if (cat.stars && typeof cat.stars.unit_uzs === 'number' && cat.stars.unit_uzs > 0) {
-            state.prices.starRate = Math.round(cat.stars.unit_uzs);
+        if (uRes && uRes.ok && uRes.user) {
+          state.user.id = uRes.user.user_id || USER_ID;
+          const fn = uRes.user.first_name || (tgUser && tgUser.first_name) || "";
+          state.user.name = fn || ("ID " + state.user.id);
+          state.user.username = uRes.user.username ? ("@" + String(uRes.user.username).replace(/^@/, "")) : "";
+          state.user.initials = (fn || "U").slice(0, 2).toUpperCase();
+          state.user.balance = Number(uRes.user.balance_uzs ?? uRes.user.balance ?? 0);
+          state.user.spent = Number(uRes.user.spent_uzs ?? uRes.user.spent ?? 0);
+          if (Array.isArray(uRes.orders)) {
+            state.orders = uRes.orders.map((o) => ({
+              id: String(o.id),
+              type: o.order_type || "stars",
+              title: o.item_name || "Buyurtma",
+              recipient: o.target || "",
+              amount: Number(o.cost || 0),
+              userName: state.user.name,
+              userId: state.user.id,
+              method: "Balans",
+              note: "",
+              status: o.status === "done" ? "completed" : (o.status || "pending"),
+              createdAt: o.created_at ? new Date(o.created_at * 1000).toLocaleString() : ""
+            }));
           }
-          if (Array.isArray(cat.premium) && cat.premium.length) {
-            cat.premium.forEach(p => {
-              const target = (state.prices.premium || []).find(x => Number(x.months) === Number(p.months));
+        } else if (tgUser) {
+          state.user.id = tgUser.id;
+          state.user.name = [tgUser.first_name || "", tgUser.last_name || ""].join(" ").trim() || "User";
+          state.user.username = tgUser.username ? ("@" + tgUser.username) : "";
+          state.user.initials = state.user.name.slice(0, 2).toUpperCase();
+        }
+
+        if (cat && cat.ok) {
+          if (typeof cat.user_balance_uzs === "number") state.user.balance = cat.user_balance_uzs;
+          if (cat.stars && cat.stars.unit_uzs > 0) state.prices.starRate = Math.round(cat.stars.unit_uzs);
+          if (Array.isArray(cat.premium)) {
+            cat.premium.forEach((p) => {
+              const target = (state.prices.premium || []).find((x) => Number(x.months) === Number(p.months));
               if (target && p.price_uzs) target.price = Math.round(Number(p.price_uzs));
             });
           }
-          if (Array.isArray(cat.gifts) && cat.gifts.length && Array.isArray(state.gifts)) {
-            cat.gifts.slice(0, 24).forEach((g, idx) => {
-              if (state.gifts[idx]) {
-                state.gifts[idx].name = g.title || g.name || state.gifts[idx].name;
-                if (g.price_uzs) state.gifts[idx].price = Math.round(Number(g.price_uzs));
-                if (g.stars) state.gifts[idx].stars = Number(g.stars);
-                if (g.id) state.gifts[idx].apiId = String(g.id);
-              }
-            });
-          }
-          if (Array.isArray(cat.games) && cat.games.length && Array.isArray(state.games)) {
-            cat.games.forEach(gm => {
-              const nameLow = String(gm.name || gm.brand || '').toLowerCase();
-              const match = state.games.find(x => nameLow.includes(String(x.name || x.id || '').toLowerCase().split(' ')[0]));
-              if (match && gm.logo_url) match.img = gm.logo_url;
+          if (Array.isArray(cat.games) && Array.isArray(state.games)) {
+            cat.games.forEach((gm) => {
+              const low = String(gm.name || gm.brand || "").toLowerCase();
+              const m = state.games.find((x) => low.includes(String(x.name || x.id || "").toLowerCase().split(" ")[0]));
+              if (m && gm.logo_url) m.image = gm.logo_url;
             });
           }
         }
 
-        if (typeof applyVisualEffects === 'function') applyVisualEffects();
-        if (typeof renderStore === 'function') renderStore();
+        if (typeof renderAll === "function") renderAll();
       }
 
-      // Override passSubGate to verify subscription on the Python backend
-      const _origPassSubGate = window.passSubGate;
+      // Real backend mandatory channel check
+      const _origPass = window.passSubGate;
       window.passSubGate = async function () {
-        if (API_BASE && LIVE_UID) {
-          toast("Obuna tekshirilmoqda...", "info");
-          const sub = await apiGet('/api/check-sub?user_id=' + encodeURIComponent(LIVE_UID));
-          if (sub && sub.ok && sub.subscribed === false) {
-            const miss = (sub.missing || []).map(c => c.title || c.username).join(', ');
-            toast("Avval barcha kanallarga obuna bo'ling" + (miss ? (": " + miss) : "!"), "error");
-            return;
-          }
+        if (!window.BFS_ONLINE) return toast("Backendga ulanmagan!", "error");
+        if (!USER_ID) return toast("Avval @buyfinstarsbot orqali kiring!", "error");
+        const sub = await apiGet("/api/check-sub?user_id=" + encodeURIComponent(USER_ID));
+        if (!sub || !sub.ok || sub.subscribed === false) {
+          return toast("Iltimos, barcha kanallarga azo boling!", "error");
         }
-        if (typeof _origPassSubGate === 'function') _origPassSubGate();
+        if (typeof _origPass === "function") _origPass();
       };
 
-      // Override payWithBalance to create real orders on the Python backend
-      const _origPayWithBalance = window.payWithBalance;
+      // Disable fake local "Toladim" orders — require real bot top-up
+      window.confirmCheckoutOrder = function () {
+        if (!window.BFS_ONLINE) return toast("Backend ulanmagan — tolov qilib bolmaydi!", "error");
+        if (typeof closeModal === "function") closeModal();
+        openModal(`
+          <div class="bfs-popup-card rounded-[28px] p-6 text-center">
+            <h3 class="text-lg font-black text-white mb-2">Tolov faqat bot orqali tasdiqlanadi</h3>
+            <p class="text-xs text-slate-300 mb-4">Soxta buyurtmalar qabul qilinmaydi. Balansni toldirish uchun <b>@buyfinstarsbot</b> ichida <b>Balansni toldirish</b> tugmasini bosing.</p>
+            <a href="https://t.me/buyfinstarsbot" target="_blank" rel="noopener" class="btn-blue block w-full py-3 rounded-full text-sm font-extrabold mb-2">🤖 @buyfinstarsbot ga otish</a>
+            <button onclick="closeModal()" class="glass w-full py-2.5 rounded-full text-xs font-bold">Yopish</button>
+          </div>
+        `);
+      };
+
+      // Real balance purchase via POST /api/order
       window.payWithBalance = async function () {
         const chk = window._pendingCheckout;
-        if (!chk || !API_BASE || !LIVE_UID) {
-          if (typeof _origPayWithBalance === 'function') return _origPayWithBalance();
-          return;
-        }
-        toast("Buyurtma yuborilmoqda...", "info");
-        const qtyMatch = String(chk.title || '').match(/(\d+)/);
-        const res = await apiPost('/api/order', {
-          user_id: LIVE_UID,
-          type: chk.type || 'stars',
-          username: String(chk.recipient || state.user.username || '').replace(/^@/, ''),
+        if (!chk) return;
+        if (!window.BFS_ONLINE) return toast("Backend ulanmagan — tolov qilib bolmaydi!", "error");
+        if (!USER_ID) return toast("Avval @buyfinstarsbot orqali kiring!", "error");
+        if (state.user.balance < chk.finalAmount) return toast("Balans yetarli emas!", "error");
+        const qtyMatch = String(chk.title || "").match(/(\d+)/);
+        const res = await apiPost("/api/order", {
+          user_id: USER_ID,
+          type: chk.type || "stars",
+          username: String(chk.recipient || state.user.username || "").replace(/^@/, ""),
           quantity: qtyMatch ? parseInt(qtyMatch[1], 10) : 1,
-          price_uzs: chk.finalAmount,
-          gift_id: chk.nftId || undefined
+          price_uzs: chk.finalAmount
         });
-        if (!res || !res.ok) {
-          toast((res && (res.message || res.error)) || "Buyurtma yuborishda xatolik", "error");
-          return;
-        }
-        if (typeof res.balance_uzs === 'number') state.user.balance = res.balance_uzs;
-        else state.user.balance = Math.max(0, state.user.balance - chk.finalAmount);
-        state.user.spent = (state.user.spent || 0) + chk.finalAmount;
-        if (typeof closeModal === 'function') closeModal();
-        toast("Buyurtma qabul qilindi! #" + (res.order_id || chk.id), "success");
-        await syncAllFromBackend();
+        if (!res || !res.ok) return toast((res && (res.message || res.error)) || "Buyurtma xatosi", "error");
+        if (typeof closeModal === "function") closeModal();
+        toast("Buyurtma qabul qilindi!", "success");
+        await syncLive();
       };
 
-      // Dismiss intro splash smoothly after load
-      function hideSplash() {
-        const sp = document.getElementById('bfs-splash');
-        if (sp) sp.classList.add('bfs-hide');
-        setTimeout(() => { if (sp && sp.parentNode) sp.parentNode.removeChild(sp); }, 650);
-      }
-
-      window.addEventListener('load', () => {
-        setTimeout(hideSplash, 1150);
-        syncAllFromBackend();
+      addEventListener("load", () => {
+        setTimeout(() => {
+          const sp = document.getElementById("bfs-splash");
+          if (sp) sp.classList.add("bfs-hide");
+          setTimeout(() => { if (sp && sp.parentNode) sp.parentNode.removeChild(sp); }, 550);
+        }, 1000);
+        syncLive();
       });
     })();
   </script>
