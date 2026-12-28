@@ -678,7 +678,7 @@ function renderGames() {
         <div class="row-ico">${cur.logo_url ? `<img src="${esc(proxyUrl(cur.logo_url))}" onerror="this.replaceWith('${esc(cur.icon)}')">` : esc(cur.icon || "🎮")}</div>
         <div>
           <div class="row-title">${esc(it.name)}${it.available ? "" : `<span class="out-tag">Tugagan</span>`}</div>
-          <div class="row-sub">$${Number(it.price_usd || 0).toFixed(2)} · <b>${fmtPrice(it.price_uzs)}</b></div>
+          <div class="row-sub"><b>${fmtPrice(it.price_uzs)}</b></div>
         </div>
       </div>
       ${it.available
@@ -1061,6 +1061,7 @@ async function loadAllData() {
         if (d.premium?.length) state.premium = d.premium;
         if (d.gifts?.length) state.gifts = d.gifts;
         if (d.nfts?.length) state.nfts = d.nfts;
+        if (d.steam_rate) state.steamRate = d.steam_rate;
         if (d.user_balance_uzs !== undefined) state.balance = d.user_balance_uzs;
       }
     }),
@@ -1112,30 +1113,12 @@ function startFirebaseRealtime() {
         if (Array.isArray(d.config.ads)) state.ads = d.config.ads;
         if (d.config.popup) { state.popup = d.config.popup; maybeShowPopup(d.config.popup); }
       }
-      if (d.prices) {
-        if (d.prices.star_price) state.starPrice = Number(d.prices.star_price);
-        if (d.prices.rates && d.prices.rates.uzs_per_rub) state.rates = d.prices.rates;
-        if (d.prices.prem_3m || d.prices.prem_6m || d.prices.prem_12m) {
-          state.premium = [
-            { months: 3, price_uzs: Number(d.prices.prem_3m || 175000), icon: "💎" },
-            { months: 6, price_uzs: Number(d.prices.prem_6m || 240000), icon: "💎" },
-            { months: 12, price_uzs: Number(d.prices.prem_12m || 410000), icon: "👑" }
-          ];
-        }
-      }
       if (d.last_stock_sync) state.lastSync = Number(d.last_stock_sync);
       if (Array.isArray(d.games) && d.games.length) state.games = d.games;
       if (Array.isArray(d.gifts) && d.gifts.length) state.gifts = d.gifts;
       if (Array.isArray(d.nfts) && d.nfts.length) state.nfts = d.nfts;
       if (Array.isArray(d.market)) state.marketItems = d.market;
       if (Array.isArray(d.cards)) state.cards = d.cards.filter(c => c && c.is_active);
-      if (USER_ID && Array.isArray(d.users)) {
-        const me = d.users.find(u => Number(u.user_id) === Number(USER_ID));
-        if (me) state.balance = Number(me.balance || 0);
-      }
-      if (USER_ID && Array.isArray(d.orders)) {
-        state.orders = d.orders.filter(o => Number(o.user_id) === Number(USER_ID));
-      }
       applyPrefs(); renderHome(); renderGames(); renderGiftsTab(); renderMarket(); renderOrders();
     }, err => {
       console.warn("Firebase RTDB listen warning:", err && err.message);
@@ -1154,6 +1137,58 @@ setInterval(() => {
   apiGet("/api/pdf-games").then(d => { if (d.ok && d.games?.length) { state.games = d.games; state.lastSync = d.last_sync || state.lastSync; renderGames(); } }).catch(() => {});
   apiGet("/api/config").then(cfg => { if (cfg?.ok) { state.ads = cfg.ads || []; renderAds(); maybeShowPopup(cfg.popup); } }).catch(() => {});
 }, 60000);
+</script>
+<style>
+#splash,#subGate{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:linear-gradient(160deg,#101a3f,#3b2a8c);color:#fff;transition:opacity .5s}
+#splash b{font-size:72px;animation:sp 1.2s ease-in-out infinite}#splash span{font-size:24px;font-weight:800;animation:up .8s both}
+@keyframes sp{50%{transform:scale(1.25) rotate(72deg)}}@keyframes up{from{opacity:0;transform:translateY(20px)}}
+#subGate a,#subGate button{width:100%;max-width:320px;padding:14px;border-radius:14px;border:0;text-align:center;text-decoration:none;font-weight:700;background:#fff;color:#222}
+</style>
+<div id="splash"><b>★</b><span>BuyFinStars</span></div>
+<script>
+setTimeout(()=>{const e=document.getElementById("splash");e.style.opacity=0;setTimeout(()=>e.remove(),500)},1800);
+
+const _f=window.fetch.bind(window);
+window.fetch=(u,o={})=>{if(String(u).startsWith(API_BASE)&&tg&&tg.initData)o={...o,headers:{...(o.headers||{}),"X-Init-Data":tg.initData}};return _f(u,o)};
+loadUser();
+
+async function gate(){
+  if(!USER_ID)return;
+  try{
+    const d=await apiGet(`/api/check-sub?user_id=${USER_ID}`);
+    let g=document.getElementById("subGate");
+    if(d.subscribed){g&&g.remove();return}
+    if(!g){g=document.createElement("div");g.id="subGate";document.body.appendChild(g)}
+    g.innerHTML="<h3>📢 Kanallarga obuna bo'ling</h3>"+d.missing.map(c=>`<a href="${esc(c.invite_url)}" target="_blank">${esc(c.title)}</a>`).join("")+'<button onclick="gate()">✅ Tekshirish</button>';
+  }catch(e){}
+}
+gate();
+
+let gq="",gqGame="";
+const _rg=renderGames;
+renderGames=function(){
+  const det=document.getElementById("gameDetail");
+  let bar=document.getElementById("gBar");
+  if(!bar){bar=document.createElement("div");bar.id="gBar";bar.innerHTML='<div id="stBox"></div><input class="input" id="gSearch" placeholder="🔍 Paket qidirish (masalan 325)" style="margin-bottom:8px"><div class="pills" id="gChips" style="margin-bottom:8px"></div>';det.before(bar);
+    bar.querySelector("#gSearch").oninput=e=>{gq=e.target.value;gFilter()}}
+  const num=n=>parseInt((String(n).replace(/[ ,](?=\d{3})/g,"").match(/\d+/)||[0])[0]);
+  state.games.forEach(g=>(g.items||[]).sort((a,b)=>num(a.name)-num(b.name)));
+  _rg();
+  const cur=state.games.find(g=>g.slug===state.activeGameSlug);
+  if(!cur)return;
+  if(gqGame!==cur.slug){gqGame=cur.slug;gq="";bar.querySelector("#gSearch").value="";
+    bar.querySelector("#stBox").innerHTML=cur.slug==="steam"?'<div class="panel" style="margin-bottom:8px"><b>Istalgan summa</b><input class="input" id="stLogin" placeholder="Steam login" style="margin:8px 0"><input class="input" id="stSum" type="number" placeholder="Summa (so\'m)"><button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="buySteam()">Donat qilish</button></div>':""}
+  bar.querySelector("#gChips").innerHTML=[...new Set((cur.items||[]).map(i=>num(i.name)).filter(Boolean))].map(n=>`<button class="pill" onclick="gq='${n}';document.getElementById('gSearch').value='${n}';gFilter()">${n}</button>`).join("")+`<button class="pill" onclick="gq='';document.getElementById('gSearch').value='';gFilter()">Hammasi</button>`;
+  gFilter();
+};
+function gFilter(){const q=gq.trim().toLowerCase().replace(/\s/g,"");document.querySelectorAll("#gameDetail .list-row").forEach(r=>{r.style.display=r.querySelector(".row-title").textContent.toLowerCase().replace(/[\s,]/g,"").includes(q)?"":"none"})}
+async function buySteam(){
+  const login=document.getElementById("stLogin").value.trim(),sum=Number(document.getElementById("stSum").value);
+  if(!login||!sum)return toast("Login va summani kiriting");
+  try{const r=await apiPost("/api/order",{user_id:USER_ID,type:"steam",username:login,amount_uzs:Math.round(sum)});
+    if(r.ok){toast(`Buyurtma #${r.order_id} qabul qilindi!`);loadUser()}else toast(r.message||"Balans yetarli emas")}catch(e){toast("Server xatosi")}
+}
+renderGames();
 </script>
 </body>
 </html>
