@@ -4,7 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
 <title>BuyFinStars — Telegram Do'kon</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://telegram.org/js/telegram-web-app.js">applyPrefs();
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie.min.js" defer></script>
 <style>
   :root {
@@ -374,6 +375,29 @@
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
   .empty { text-align: center; padding: 26px 14px; color: var(--ink-soft); font-size: 13px; font-weight: 600; }
+
+  .pref-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; margin: 2px 0 10px;
+  }
+  .seg-pill {
+    display: inline-flex; gap: 2px; padding: 3px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.68);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.85);
+    box-shadow: 0 4px 12px rgba(15,23,42,0.06);
+  }
+  .seg-pill button {
+    border: 0; background: transparent; cursor: pointer;
+    font-size: 11px; font-weight: 800; color: #475569;
+    padding: 5px 10px; border-radius: 999px; transition: 0.2s;
+  }
+  .seg-pill button.active {
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+    color: #fff; box-shadow: 0 3px 10px rgba(37,99,235,0.28);
+  }
+
 </style>
 </head>
 <body>
@@ -393,6 +417,18 @@
       <button class="plus-btn" type="button" aria-label="Balans to'ldirish">+</button>
     </div>
   </header>
+  <div class="pref-bar">
+    <div class="seg-pill" id="langSwitch">
+      <button type="button" data-lang="uz" onclick="setLang('uz')">🇺🇿 UZ</button>
+      <button type="button" data-lang="ru" onclick="setLang('ru')">🇷🇺 RU</button>
+      <button type="button" data-lang="en" onclick="setLang('en')">🇬🇧 EN</button>
+    </div>
+    <div class="seg-pill" id="curSwitch">
+      <button type="button" data-cur="UZS" onclick="setCur('UZS')">UZS</button>
+      <button type="button" data-cur="RUB" onclick="setCur('RUB')">₽ RUB</button>
+    </div>
+  </div>
+
 
   <div class="banner" id="offlineBanner">
     <span>⚠️</span>
@@ -566,9 +602,127 @@ let state = {
   orders: [],
   cards: [],
   giftFilter: "all",
-  moreTab: "rent"
+  moreTab: "rent",
+  lang: (localStorage.getItem("bfs_lang") || "uz").replace(/^(?!uz$|ru$|en$).*/, "uz"),
+  cur: localStorage.getItem("bfs_cur") === "RUB" ? "RUB" : "UZS",
+  rates: { usd_uzs: 12900, usd_rub: 95, uzs_per_rub: 135.8, source: "manual" }
 };
 
+const I18N = {
+  uz: {
+    hello: "Salom", topup: "+ To'ldirish", orders: "🛍 Buyurtmalar",
+    gifts: "Giftlar", stars: "Stars", premium: "Premium", games: "O'yinlar",
+    nft: "NFT", rent: "Ijara", numbers: "Nomer", smm: "Nakrutka",
+    nav_home: "Do'kon", nav_gifts: "Giftlar", nav_nft: "NFT", nav_games: "O'yinlar", nav_orders: "Tarix",
+    offline: "Server bilan aloqa yo'q — ma'lumotlar zaxira rejimda. To'lovlar vaqtincha yopiq.",
+    unit_uzs: "so'm", unit_rub: "₽"
+  },
+  ru: {
+    hello: "Привет", topup: "+ Пополнить", orders: "🛍 Заказы",
+    gifts: "Подарки", stars: "Stars", premium: "Premium", games: "Игры",
+    nft: "NFT", rent: "Аренда", numbers: "Номера", smm: "Накрутка",
+    nav_home: "Магазин", nav_gifts: "Подарки", nav_nft: "NFT", nav_games: "Игры", nav_orders: "История",
+    offline: "Нет связи с сервером — резервный режим. Оплата временно недоступна.",
+    unit_uzs: "сум", unit_rub: "₽"
+  },
+  en: {
+    hello: "Hello", topup: "+ Top up", orders: "🛍 Orders",
+    gifts: "Gifts", stars: "Stars", premium: "Premium", games: "Games",
+    nft: "NFT", rent: "Rent", numbers: "Numbers", smm: "SMM",
+    nav_home: "Shop", nav_gifts: "Gifts", nav_nft: "NFT", nav_games: "Games", nav_orders: "History",
+    offline: "No server connection — offline fallback mode. Payments paused.",
+    unit_uzs: "UZS", unit_rub: "₽"
+  }
+};
+function tr(k) { return (I18N[state.lang] && I18N[state.lang][k]) || I18N.uz[k] || k; }
+function fmtPrice(uzs) {
+  const n = Number(uzs) || 0;
+  if (state.cur === "RUB") {
+    const r = Number((state.rates && state.rates.uzs_per_rub) || 135.8);
+    return fmt(r > 0 ? (n / r) : n) + " ₽";
+  }
+  return fmt(n) + " " + tr("unit_uzs");
+}
+function applyPrefs() {
+  document.documentElement.lang = state.lang;
+  document.querySelectorAll("#langSwitch button").forEach(b => b.classList.toggle("active", b.dataset.lang === state.lang));
+  document.querySelectorAll("#curSwitch button").forEach(b => b.classList.toggle("active", b.dataset.cur === state.cur));
+  const helloEl = document.getElementById("helloText");
+  if (helloEl) helloEl.textContent = `${tr("hello")}${USER_NAME ? ", " + USER_NAME : ""}! 👋`;
+  const unitEl = document.querySelector(".hero-balance .unit");
+  if (unitEl) unitEl.textContent = state.cur === "RUB" ? "₽" : tr("unit_uzs");
+  const topBal = document.getElementById("topBalance");
+  const heroBal = document.getElementById("heroBalance");
+  if (state.online) {
+    const bVal = state.cur === "RUB" ? fmt(state.balance / ((state.rates && state.rates.uzs_per_rub) || 135.8)) : fmt(state.balance);
+    if (heroBal) heroBal.textContent = bVal;
+    if (topBal) topBal.textContent = state.cur === "RUB" ? (bVal + " ₽") : (bVal + " " + tr("unit_uzs"));
+  }
+  const offTxt = document.querySelector("#offlineBanner span:last-child");
+  if (offTxt) offTxt.textContent = tr("offline");
+  const ha = document.querySelectorAll(".hero-actions button");
+  if (ha[0]) ha[0].textContent = tr("topup");
+  if (ha[1]) ha[1].textContent = tr("orders");
+  const navMap = { home: "nav_home", gifts: "nav_gifts", nft: "nav_nft", games: "nav_games", orders: "nav_orders" };
+  document.querySelectorAll(".nav-btn").forEach(b => {
+    const key = navMap[b.dataset.nav];
+    const sp = b.querySelector("span:last-child");
+    if (key && sp) sp.textContent = tr(key);
+  });
+  const tileKeys = ["gifts","stars","premium","games","nft","rent","numbers","smm"];
+  document.querySelectorAll(".app-tile span").forEach((sp, i) => {
+    if (tileKeys[i]) sp.textContent = tr(tileKeys[i]);
+  });
+}
+
+async function checkPlayerNick(offerId, playerId, outElId) {
+  const out = document.getElementById(outElId);
+  if (!out) return;
+  if (!offerId || !String(playerId || "").trim()) { out.textContent = "ID kiriting"; return; }
+  out.textContent = "⏳ Tekshirilmoqda...";
+  try {
+    const r = await fetch(`${API_BASE}/api/player/check`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ offer_id: offerId, player_id: String(playerId).trim() })
+    });
+    const d = await r.json();
+    if (d && d.status === "found" && d.name) {
+      out.innerHTML = `<span style="color:#059669;font-weight:800;">✅ ${esc(d.name)}</span>`;
+    } else if (d && d.status === "not_found") {
+      out.innerHTML = `<span style="color:#dc2626;font-weight:700;">❌ ID topilmadi</span>`;
+    } else {
+      out.textContent = "ℹ️ Tekshirib bo'lmadi, ID ni o'zingiz tekshiring";
+    }
+  } catch (e) {
+    out.textContent = "ℹ️ Server bilan aloqa yo'q";
+  }
+}
+
+function setLang(l) {
+  if (!["uz","ru","en"].includes(l)) l = "uz";
+  state.lang = l;
+  localStorage.setItem("bfs_lang", l);
+  applyPrefs();
+  if (typeof renderGifts === "function") renderGifts();
+  if (typeof renderNFTs === "function") renderNFTs();
+}
+function setCur(c) {
+  state.cur = c === "RUB" ? "RUB" : "UZS";
+  localStorage.setItem("bfs_cur", state.cur);
+  applyPrefs();
+  if (typeof renderGifts === "function") renderGifts();
+  if (typeof renderNFTs === "function") renderNFTs();
+  if (typeof renderOrders === "function") renderOrders();
+}
+
+function proxyUrl(u) {
+  const s = String(u || "").trim();
+  if (!s) return "";
+  if (s.startsWith("/api/")) return API_BASE + s;
+  if (s.startsWith("http")) return `${API_BASE}/api/media-proxy?url=${encodeURIComponent(s)}`;
+  return s;
+}
 function fmt(n) { return Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
 function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 function toast(msg) {
@@ -577,10 +731,6 @@ function toast(msg) {
   el.classList.add("show");
   clearTimeout(window.__tTimer);
   window.__tTimer = setTimeout(() => el.classList.remove("show"), 2800);
-}
-function proxyUrl(u) {
-  if (!u) return "";
-  return u.startsWith("http") ? `${API_BASE}/api/media-proxy?url=${encodeURIComponent(u)}` : u;
 }
 
 async function apiGet(path) {
@@ -675,7 +825,7 @@ function giftCardHTML(g, idx) {
       <div class="item-media" style="${bgStyle}">${media}</div>
       <div class="item-title">${esc(g.name)}</div>
       <div class="item-price">
-        <span class="price-chip">${fmt(g.price_uzs)} so'm</span>
+        <span class="price-chip">${fmtPrice(g.price_uzs)}</span>
         ${g.stars ? `<span class="star-chip">${g.stars}⭐</span>` : ""}
       </div>
     </div>`;
@@ -746,7 +896,7 @@ function renderNFTs() {
       </div>
       <div class="item-title">${esc(n.name)}</div>
       <div class="item-desc">${n.listings_count ? n.listings_count + " ta sotuvda" : "Kolleksiya"}</div>
-      <div class="item-price"><span class="price-chip">${n.floor_price_uzs ? fmt(n.floor_price_uzs) + " so'm" : "Ko'rish"}</span></div>
+      <div class="item-price"><span class="price-chip">${n.floor_price_uzs ? fmtPrice(n.floor_price_uzs) : "Ko'rish"}</span></div>
     </div>`).join("");
   observeCards();
 }
@@ -770,7 +920,7 @@ function renderGames() {
         <div class="row-ico">${cur.logo_url ? `<img src="${esc(proxyUrl(cur.logo_url))}" onerror="this.replaceWith('${esc(cur.icon)}')" />` : esc(cur.icon || "🎮")}</div>
         <div>
           <div class="row-title">${esc(it.name)}</div>
-          <div class="row-sub">$${Number(it.price_usd || 0).toFixed(2)} · <b>${fmt(it.price_uzs)} so'm</b></div>
+          <div class="row-sub">$${Number(it.price_usd || 0).toFixed(2)} · <b>${fmtPrice(it.price_uzs)}</b></div>
         </div>
       </div>
       ${it.available
@@ -797,7 +947,7 @@ async function openNftListings(gid, name) {
         <div class="list-row">
           <div>
             <div class="row-title">${esc(it.slug || it.name || "NFT")}</div>
-            <div class="row-sub">${fmt(it.price_uzs || 0)} so'm</div>
+            <div class="row-sub">${fmtPrice(it.price_uzs || 0)}</div>
           </div>
           <button class="btn btn-primary btn-sm" onclick="toast('Bot orqali tasdiqlanadi')">Olish</button>
         </div>`).join("") : `<div class="empty">Hozircha sotuvda yo'q</div>`);
@@ -811,7 +961,7 @@ function openGiftBuy(g) {
     <h3>${esc(g.emoji || "🎁")} ${esc(g.name)}</h3>
     <div class="panel" style="display:flex;justify-content:space-between;align-items:center">
       <span class="row-sub">Narxi</span>
-      <b>${fmt(g.price_uzs)} so'm ${g.stars ? `(${g.stars}⭐)` : ""}</b>
+      <b>${fmtPrice(g.price_uzs)} ${g.stars ? `(${g.stars}⭐)` : ""}</b>
     </div>
     <div class="field">
       <label>Qabul qiluvchi @username</label>
@@ -825,7 +975,7 @@ function openStarsSheet() {
   openSheet(`
     <h3>⭐ Telegram Stars</h3>
     <div class="panel" style="display:flex;justify-content:space-between">
-      <span class="row-sub">1 ⭐ narxi</span><b>${fmt(state.starPrice)} so'm</b>
+      <span class="row-sub">1 ⭐ narxi</span><b>${fmtPrice(state.starPrice)}</b>
     </div>
     <div class="field">
       <label>Stars soni (50 — 100 000)</label>
@@ -931,7 +1081,7 @@ async function setMoreTab(tab) {
       const r = await apiGet("/api/aeon/numbers?country=UZ");
       box.innerHTML = (r.items || []).length ? r.items.slice(0, 20).map(it => `
         <div class="list-row">
-          <div><div class="row-title">📱 ${esc(it.country || "UZ")} · ${esc(it.phone || it.number || "Telegram")}</div><div class="row-sub">${fmt(it.price_uzs || 0)} so'm</div></div>
+          <div><div class="row-title">📱 ${esc(it.country || "UZ")} · ${esc(it.phone || it.number || "Telegram")}</div><div class="row-sub">${fmtPrice(it.price_uzs || 0)}</div></div>
           <button class="btn btn-primary btn-sm" onclick="toast('Bot orqali xarid')">Olish</button>
         </div>`).join("") : `<div class="empty">${esc(r.message || "Nomerlar hozircha yo'q")}</div>`;
     } else if (tab === "smm") {
@@ -992,7 +1142,7 @@ function renderOrders() {
     <div class="list-row">
       <div>
         <div class="row-title">#${o.id} · ${esc(o.item_name || o.order_type)}</div>
-        <div class="row-sub">${esc(o.target || "")} · ${fmt(o.cost)} so'm</div>
+        <div class="row-sub">${esc(o.target || "")} · ${fmtPrice(o.cost)}</div>
       </div>
       <span class="price-chip">${esc(o.status)}</span>
     </div>`).join("");
@@ -1024,6 +1174,8 @@ async function loadAllData() {
     apiGet(`/api/catalog?user_id=${USER_ID}`).then(d => {
       if (d.ok) {
         if (d.stars?.price_per_star_uzs) state.starPrice = d.stars.price_per_star_uzs;
+      if (data.rates && data.rates.uzs_per_rub) { state.rates = data.rates; }
+      applyPrefs();
         if (d.premium?.length) state.premium = d.premium;
         if (d.gifts?.length) state.liveGifts = d.gifts;
         if (d.nfts?.length) state.nfts = d.nfts;
