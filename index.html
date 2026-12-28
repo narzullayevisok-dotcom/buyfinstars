@@ -4452,5 +4452,157 @@ ADMIN_PIN = "${state.settings.clientLock}"
 })();
 </script>
 <!-- BFS_PAY_V2_END -->
+<!-- BFS_WOW_START -->
+<style id="bfs-wow-style">
+  #bfs-splash {
+    background:
+      radial-gradient(circle at 20% 20%, rgba(255,255,255,0.65), transparent 45%),
+      radial-gradient(circle at 80% 80%, rgba(56,189,248,0.85), transparent 50%),
+      linear-gradient(145deg, #0284c7 0%, #0ea5e9 40%, #7dd3fc 82%, #e0f2fe 100%) !important;
+    transition: opacity .55s cubic-bezier(.22,1,.36,1), transform .55s cubic-bezier(.22,1,.36,1) !important;
+  }
+  #bfs-splash.bfs-hide { opacity: 0 !important; transform: scale(1.06) !important; pointer-events: none !important; }
+  .bfs-wow-ring {
+    position: absolute; width: 220px; height: 220px; border-radius: 999px;
+    border: 2px solid rgba(255,255,255,0.55);
+    animation: bfsRingPulse 2.2s ease-out infinite;
+    pointer-events: none;
+  }
+  .bfs-wow-ring.r2 { animation-delay: .7s; }
+  @keyframes bfsRingPulse {
+    0% { transform: scale(.55); opacity: .9; }
+    100% { transform: scale(1.75); opacity: 0; }
+  }
+  .bfs-wow-orb {
+    width: 108px; height: 108px; border-radius: 34px;
+    background: linear-gradient(145deg, rgba(255,255,255,0.72), rgba(255,255,255,0.28));
+    border: 1.5px solid rgba(255,255,255,0.92);
+    backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+    box-shadow: 0 24px 60px rgba(3,105,161,0.35), inset 0 1px 0 rgba(255,255,255,1);
+    display: flex; align-items: center; justify-content: center;
+    animation: bfsOrbFloat 1.9s ease-in-out infinite;
+    position: relative; z-index: 2;
+  }
+  @keyframes bfsOrbFloat {
+    0%, 100% { transform: translateY(0) rotate(-2deg) scale(1); }
+    50% { transform: translateY(-9px) rotate(2deg) scale(1.04); }
+  }
+  .bfs-wow-star {
+    font-size: 52px; filter: drop-shadow(0 8px 18px rgba(245,158,11,0.55));
+    animation: bfsStarSpin 2.6s cubic-bezier(.4,0,.2,1) infinite;
+  }
+  @keyframes bfsStarSpin {
+    0% { transform: scale(1) rotate(0deg); }
+    50% { transform: scale(1.12) rotate(12deg); }
+    100% { transform: scale(1) rotate(360deg); }
+  }
+  .bfs-wow-bar {
+    width: 170px; height: 5px; border-radius: 999px;
+    background: rgba(255,255,255,0.36); overflow: hidden; margin-top: 16px;
+    position: relative; z-index: 2;
+  }
+  .bfs-wow-bar > i {
+    display: block; height: 100%; width: 42%; border-radius: 999px;
+    background: linear-gradient(90deg, #ffffff, #fde047, #ffffff);
+    animation: bfsBarSlide 1.15s ease-in-out infinite;
+  }
+  @keyframes bfsBarSlide {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(340%); }
+  }
+</style>
+
+<script>
+(function () {
+  function upgradeSplash() {
+    const sp = document.getElementById("bfs-splash");
+    if (!sp || sp.dataset.wow) return;
+    sp.dataset.wow = "1";
+    sp.innerHTML = `
+      <div style="position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;">
+        <div class="bfs-wow-ring"></div>
+        <div class="bfs-wow-ring r2"></div>
+        <div class="bfs-wow-orb"><span class="bfs-wow-star">⭐</span></div>
+        <div style="margin-top:18px;font-size:26px;font-weight:900;letter-spacing:.08em;color:#fff;text-shadow:0 6px 24px rgba(3,105,161,0.45);position:relative;z-index:2;">BUYFINSTARS</div>
+        <div style="margin-top:4px;font-size:12px;font-weight:700;color:rgba(255,255,255,0.92);position:relative;z-index:2;">Stars · Premium · O'yinlar · NFT</div>
+        <div class="bfs-wow-bar"><i></i></div>
+      </div>
+    `;
+  }
+  upgradeSplash();
+  document.addEventListener("DOMContentLoaded", upgradeSplash);
+
+  // Pull live games (with logo_url), gifts & NFTs (with image_url/3D previews), stars & premium from /api/catalog
+  async function syncFullCatalog() {
+    try {
+      const p = new URLSearchParams(window.location.search);
+      const apiBase = (p.get("api") || localStorage.getItem("bfs_api_v4") || "https://sara-framed-wet-essential.trycloudflare.com").replace(/\/+$/, "");
+      const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+      const uid = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || parseInt(p.get("user_id") || "0", 10) || 0;
+      const r = await fetch(apiBase + "/api/catalog" + (uid ? "?user_id=" + uid : ""));
+      if (!r.ok) return;
+      const d = await r.json();
+      if (!d || !d.ok) return;
+      window.BFS_LIVE_CATALOG = d;
+
+      if (window.state) {
+        if (d.stars && d.stars.unit_price_uzs) window.state.starPrice = d.stars.unit_price_uzs;
+        else if (d.star_price) window.state.starPrice = d.star_price;
+
+        if (Array.isArray(d.premium) && d.premium.length) {
+          window.state.premiumPlans = d.premium.map((x) => ({
+            months: x.months,
+            label: x.months + " oy",
+            price: x.price_uzs || x.price || 0,
+            available: x.available !== false,
+            icon: x.icon || "💎",
+          }));
+        }
+
+        if (Array.isArray(d.games) && d.games.length && Array.isArray(window.state.games)) {
+          const mappedGames = d.games.map((g, idx) => ({
+            id: g.brand || ("game_" + idx),
+            name: g.name || "Game",
+            slug: g.brand || "",
+            img: g.logo_url || "",
+            icon: g.icon || "🎮",
+            active: true,
+          }));
+          // Preserve built-in items that have no API duplicate while surfacing live API logos/names first
+          const apiSlugs = new Set(mappedGames.map((g) => g.name.toLowerCase()));
+          const keep = window.state.games.filter((g) => !apiSlugs.has(String(g.name || "").toLowerCase()));
+          window.state.games = mappedGames.concat(keep);
+        }
+
+        if (Array.isArray(d.gifts) && d.gifts.length) {
+          window.state.liveGifts = d.gifts.map((g) => ({
+            id: g.gift_id,
+            name: g.name || "Gift",
+            emoji: g.emoji || "🎁",
+            img: g.image_url || "",
+            price: g.price_uzs || 0,
+          }));
+        }
+
+        if (Array.isArray(d.nfts) && d.nfts.length) {
+          const mappedNfts = d.nfts.map((n, i) => ({
+            id: n.gift_id || ("nft_live_" + i),
+            name: n.name || "NFT Gift",
+            img: n.image_url || "",
+            price: n.floor_price_uzs || n.price_uzs || 0,
+            rentPrice: n.rent_price_uzs || Math.round((n.floor_price_uzs || 0) * 0.12),
+            available: true,
+          }));
+          window.state.liveNfts = mappedNfts;
+        }
+
+        if (typeof render === "function") try { render(); } catch (e) {}
+      }
+    } catch (e) {}
+  }
+  addEventListener("load", () => setTimeout(syncFullCatalog, 450));
+})();
+</script>
+<!-- BFS_WOW_END -->
 </body>
 </html>
