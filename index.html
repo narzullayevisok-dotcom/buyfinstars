@@ -639,6 +639,95 @@
     color: #ffe4e6; font-size: 11px; font-weight: 700; text-align: center; backdrop-filter: blur(12px);
   }
 </style>
+<!-- BFS_ICE_THEME_START -->
+<style id="bfs-ice-theme">
+  /* Bright Sky-Blue + White Frosted-Glass iPhone Aesthetic (och ko'k, oq, shaffof) */
+  :root {
+    --ice-bg-1: #dff2ff;
+    --ice-bg-2: #bde3ff;
+    --ice-bg-3: #f2f9ff;
+    --ice-glass: rgba(255, 255, 255, 0.44);
+    --ice-glass-strong: rgba(255, 255, 255, 0.72);
+    --ice-border: rgba(255, 255, 255, 0.85);
+    --ice-ink: #0c2d48;
+    --ice-accent: #0ea5e9;
+  }
+  body {
+    background:
+      radial-gradient(circle at 15% 12%, rgba(255,255,255,0.92), transparent 42%),
+      radial-gradient(circle at 88% 18%, rgba(125,211,252,0.75), transparent 48%),
+      radial-gradient(circle at 50% 90%, rgba(186,230,253,0.85), transparent 55%),
+      linear-gradient(165deg, #0ea5e9 0%, #38bdf8 32%, #93c5fd 68%, #e0f2fe 100%) !important;
+    background-attachment: fixed !important;
+  }
+  .glass {
+    background: linear-gradient(145deg, rgba(255,255,255,0.34), rgba(224,242,254,0.22)) !important;
+    backdrop-filter: blur(22px) saturate(165%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
+    border: 1px solid rgba(255,255,255,0.68) !important;
+    box-shadow: 0 10px 30px rgba(3,105,161,0.16), inset 0 1px 0 rgba(255,255,255,0.85) !important;
+  }
+  .glass-strong {
+    background: linear-gradient(155deg, rgba(255,255,255,0.52), rgba(224,242,254,0.36)) !important;
+    backdrop-filter: blur(28px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+    border: 1.5px solid rgba(255,255,255,0.82) !important;
+    box-shadow: 0 18px 46px rgba(3,105,161,0.22), inset 0 1px 0 rgba(255,255,255,0.95) !important;
+  }
+  .btn-blue {
+    background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%) !important;
+    border: 1px solid rgba(255,255,255,0.65) !important;
+    box-shadow: 0 10px 26px rgba(14,165,233,0.38), inset 0 1px 0 rgba(255,255,255,0.5) !important;
+  }
+  nav.glass-strong, .bottom-nav, #bottomNav {
+    background: rgba(255,255,255,0.48) !important;
+    backdrop-filter: blur(30px) saturate(190%) !important;
+    -webkit-backdrop-filter: blur(30px) saturate(190%) !important;
+    border: 1.5px solid rgba(255,255,255,0.88) !important;
+    box-shadow: 0 16px 40px rgba(2,132,199,0.25), inset 0 1px 0 rgba(255,255,255,1) !important;
+  }
+  #bfs-splash {
+    background: radial-gradient(circle at 30% 25%, #e0f2fe, #38bdf8 55%, #0284c7 100%) !important;
+  }
+  .bfs-fb-pill {
+    position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 40;
+    padding: 4px 12px; border-radius: 999px; font-size: 10.5px; font-weight: 800;
+    background: rgba(255,255,255,0.72); color: #0369a1;
+    border: 1px solid rgba(255,255,255,0.95);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 4px 16px rgba(2,132,199,0.18);
+    display: inline-flex; align-items: center; gap: 6px;
+    pointer-events: none;
+  }
+</style>
+<script>
+  window.BFS_FIREBASE_CONFIG = {
+    apiKey: "AIzaSyCCkFdA6M1mxbB0dJPOh3Yzd1Dp6lpPOqI",
+    authDomain: "iq1bott.firebaseapp.com",
+    databaseURL: "https://iq1bott-default-rtdb.firebaseio.com",
+    projectId: "iq1bott",
+    storageBucket: "iq1bott.firebasestorage.app",
+    messagingSenderId: "883264451249",
+    appId: "1:883264451249:web:0ec2d1357f954795fd6890",
+    measurementId: "G-YBR2CPEYD0"
+  };
+  // Lightweight live Firebase RTDB snapshot read (never overwrites real backend orders)
+  (async function syncFirebaseSnapshot() {
+    try {
+      const r = await fetch(window.BFS_FIREBASE_CONFIG.databaseURL + "/buyfinstars.json");
+      if (!r.ok) return;
+      const d = await r.json();
+      if (!d) return;
+      window.BFS_FB_DATA = d;
+      if (window.state && d.prices) {
+        if (d.prices.star_price) window.state.starPrice = d.prices.star_price;
+        if (d.prices.usd_uzs_rate && window.state.steam) window.state.steam.usdRate = d.prices.usd_uzs_rate;
+        if (typeof render === "function") try { render(); } catch (e) {}
+      }
+    } catch (e) {}
+  })();
+</script>
+<!-- BFS_ICE_THEME_END -->
 </head>
 <body>
 
