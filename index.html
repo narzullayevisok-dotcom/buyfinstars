@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <html lang="uz">
 <head>
+<link rel="preconnect" href="https://nft.fragment.com">
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
 <title>BuyFinStars — Telegram Do'kon</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" defer></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js" defer></script>
 <style>
   :root {
     --bg-base: #f4f7ff;
@@ -1089,6 +1090,7 @@ const firebaseConfig = {
 };
 
 function startFirebaseRealtime() {
+  if (!window.firebase && document.readyState !== "complete") { addEventListener("load", () => startFirebaseRealtime(), {once:true}); return; }
   if (!window.firebase || !firebase.initializeApp) return;
   try {
     if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
@@ -1140,13 +1142,17 @@ setInterval(() => {
 </script>
 <style>
 #splash,#subGate{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:linear-gradient(160deg,#101a3f,#3b2a8c);color:#fff;transition:opacity .5s}
-#splash b{font-size:72px;animation:sp 1.2s ease-in-out infinite}#splash span{font-size:24px;font-weight:800;animation:up .8s both}
-@keyframes sp{50%{transform:scale(1.25) rotate(72deg)}}@keyframes up{from{opacity:0;transform:translateY(20px)}}
+#splash i{width:96px;height:96px;border-radius:28px;display:grid;place-items:center;font:normal 52px/1 sans-serif;background:linear-gradient(135deg,#ffd76a,#ff8a3d);box-shadow:0 0 60px #ffb34799;animation:pop .6s cubic-bezier(.2,1.6,.4,1) both}
+#splash span{font-size:34px;font-weight:900;letter-spacing:.5px;background:linear-gradient(90deg,#fff 30%,#ffd76a 50%,#fff 70%) 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 1.1s linear both}
+#splash small{opacity:.75;letter-spacing:3px}
+@keyframes pop{from{transform:scale(0) rotateY(180deg)}}@keyframes shine{from{background-position:100%}to{background-position:0}}
+.nftg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.nftc{border-radius:16px;padding:8px;background:linear-gradient(160deg,#232c63,#4a35a0);color:#fff;text-align:center;transition:transform .15s}
+.nftc:active{transform:perspective(500px) rotateX(8deg) scale(.97)}.nftm{aspect-ratio:1;border-radius:12px;overflow:hidden;background:center/cover}.nftm svg{display:block}
 #subGate a,#subGate button{width:100%;max-width:320px;padding:14px;border-radius:14px;border:0;text-align:center;text-decoration:none;font-weight:700;background:#fff;color:#222}
 </style>
-<div id="splash"><b>★</b><span>BuyFinStars</span></div>
+<div id="splash"><i>★</i><span>BuyFinStars</span><small>STARS · PREMIUM · NFT</small></div>
 <script>
-setTimeout(()=>{const e=document.getElementById("splash");e.style.opacity=0;setTimeout(()=>e.remove(),500)},1800);
+setTimeout(()=>{const e=document.getElementById("splash");e.style.opacity=0;setTimeout(()=>e.remove(),500)},1100);
 
 const _f=window.fetch.bind(window);
 window.fetch=(u,o={})=>{if(String(u).startsWith(API_BASE)&&tg&&tg.initData)o={...o,headers:{...(o.headers||{}),"X-Init-Data":tg.initData}};return _f(u,o)};
@@ -1189,6 +1195,35 @@ async function buySteam(){
     if(r.ok){toast(`Buyurtma #${r.order_id} qabul qilindi!`);loadUser()}else toast(r.message||"Balans yetarli emas")}catch(e){toast("Server xatosi")}
 }
 renderGames();
+</script>
+<script>
+let nftLib, nftAnims=[];
+function loadLottie(){return nftLib||=new Promise((ok,no)=>{const x=document.createElement("script");x.src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie.min.js";x.onload=ok;x.onerror=no;document.head.appendChild(x)})}
+async function openNftListings(gid,name,off=""){
+  openSheet(`<h3>🖼 ${esc(name)}</h3><div class="empty">Yuklanmoqda...</div>`);
+  const box=document.getElementById("sheetContent");
+  try{
+    const r=await apiGet(`/api/aeon/nft/listings?gift_id=${encodeURIComponent(gid)}&offset=${off}`),items=r.items||[];
+    nftAnims.forEach(a=>a.destroy());nftAnims=[];
+    box.innerHTML=`<h3>🖼 ${esc(name)}</h3><div class="nftg">${items.map((it,i)=>`<div class="nftc"><div class="nftm" data-i="${i}" style="background-image:url('${esc(it.image_url)}')"></div><b>${esc(it.slug)}</b><div>${esc(it.model||"")}</div><button class="btn btn-primary btn-sm" data-b="${i}">${fmtPrice(it.price_uzs)}</button></div>`).join("")}</div>`+(items.length?"":`<div class="empty">Hozircha sotuvda yo'q</div>`)+(r.next_offset?`<button class="btn btn-primary" id="nftMore" style="width:100%;margin-top:10px">Keyingilari</button>`:"");
+    const more=document.getElementById("nftMore");if(more)more.onclick=()=>openNftListings(gid,name,r.next_offset);
+    box.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>nftBuy(items[b.dataset.b]));
+    await loadLottie();
+    const io=new IntersectionObserver(es=>es.forEach(e=>{const el=e.target;
+      if(e.isIntersecting&&!el.a){el.a=lottie.loadAnimation({container:el,renderer:"svg",loop:true,autoplay:true,path:items[el.dataset.i].lottie_url});el.a.addEventListener("DOMLoaded",()=>el.style.backgroundImage="none");nftAnims.push(el.a)}
+      else if(el.a)e.isIntersecting?el.a.play():el.a.pause()}));
+    box.querySelectorAll(".nftm").forEach(el=>io.observe(el));
+  }catch(e){if(!box.querySelector(".nftg"))box.innerHTML=`<div class="empty">Yuklab bo'lmadi</div>`}
+}
+function nftBuy(it){
+  openSheet(`<h3>${esc(it.slug)}</h3><div class="field"><label>Qabul qiluvchi @username</label><input class="input" id="ordTarget" value="${tgUser?.username?"@"+esc(tgUser.username):""}"></div><button class="btn btn-primary" id="nftOk" style="width:100%">Xarid: ${fmtPrice(it.price_uzs)}</button>`);
+  const ok=document.getElementById("nftOk");
+  ok.onclick=async()=>{ok.disabled=true;
+    try{const r=await apiPost("/api/nft/buy",{user_id:USER_ID,slug:it.slug,price_uzs:it.price_uzs,username:document.getElementById("ordTarget").value});
+      if(r.ok){toast(`Buyurtma #${r.order_id} qabul qilindi`);closeSheet();loadUser()}
+      else{toast(r.message||(r.error==="low_balance"?"Balans yetarli emas":"Xatolik"));ok.disabled=false}
+    }catch(e){toast("Javob kelmadi. Buyurtmalarni tekshiring.")}};
+}
 </script>
 </body>
 </html>
