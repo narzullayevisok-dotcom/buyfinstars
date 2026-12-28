@@ -2,817 +2,1049 @@
 <html lang="uz">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-<title>BUYFINSTARS — Telegram Mini App</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<title>BuyFinStars — Telegram Do'kon</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie.min.js" defer></script>
 <style>
   :root {
-    --bg: #eef4ff;
-    --glass: rgba(255, 255, 255, 0.72);
-    --glass-strong: rgba(255, 255, 255, 0.88);
-    --border: rgba(255, 255, 255, 0.92);
+    --bg-base: #f4f7ff;
     --ink: #0f172a;
-    --muted: #64748b;
-    --blue: #0a84ff;
-    --blue2: #2563eb;
-    --violet: #7c3aed;
-    --green: #10b981;
-    --red: #ef4444;
-    --shadow: 0 12px 34px rgba(37, 99, 235, 0.12);
+    --ink-soft: #5b6782;
+    --glass: rgba(255, 255, 255, 0.78);
+    --glass-strong: rgba(255, 255, 255, 0.92);
+    --border: rgba(255, 255, 255, 0.92);
+    --line: rgba(15, 23, 42, 0.07);
+    --brand: #2563eb;
+    --brand-2: #6366f1;
+    --mint: #10b981;
+    --coral: #f43f5e;
+    --amber: #f59e0b;
+    --shadow-sm: 0 8px 24px rgba(37, 99, 235, 0.07);
+    --shadow-md: 0 18px 42px rgba(37, 99, 235, 0.13);
+    --r-lg: 26px;
+    --r-md: 20px;
+    --r-sm: 14px;
+    --nav-h: 76px;
   }
+
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif; color: var(--ink); min-height: 100vh; overflow-x: hidden; }
-  body {
+  html, body {
+    margin: 0; padding: 0; min-height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Inter, sans-serif;
+    color: var(--ink);
+    background: var(--bg-base);
+    overflow-x: hidden;
+  }
+
+  /* Soft animated Aurora mesh background */
+  .aurora {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
     background:
-      radial-gradient(circle at 12% 8%, rgba(255, 198, 229, 0.55), transparent 42%),
-      radial-gradient(circle at 88% 12%, rgba(186, 230, 253, 0.85), transparent 46%),
-      radial-gradient(circle at 50% 92%, rgba(221, 214, 254, 0.72), transparent 52%),
-      linear-gradient(170deg, #f7faff 0%, #e8f1ff 50%, #f3ecff 100%);
-    background-attachment: fixed;
-    padding-bottom: 104px;
+      radial-gradient(circle at 12% 10%, rgba(125, 211, 252, 0.55), transparent 44%),
+      radial-gradient(circle at 88% 8%, rgba(196, 181, 253, 0.52), transparent 42%),
+      radial-gradient(circle at 82% 72%, rgba(167, 243, 208, 0.42), transparent 46%),
+      radial-gradient(circle at 15% 85%, rgba(254, 205, 211, 0.36), transparent 44%),
+      linear-gradient(180deg, #eef5ff 0%, #f8faff 55%, #f2f7ff 100%);
+  }
+  .aurora::after {
+    content: ""; position: absolute; width: 420px; height: 420px; border-radius: 50%;
+    top: -120px; right: -100px;
+    background: radial-gradient(circle, rgba(99, 102, 241, 0.22), transparent 70%);
+    filter: blur(42px);
+    animation: drift 16s ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(-45px, 60px) scale(1.12); }
   }
 
-  /* Cinematic Splash */
-  #bfs-splash {
-    position: fixed; inset: 0; z-index: 99999;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    background:
-      radial-gradient(circle at 25% 20%, rgba(255,255,255,0.85), transparent 45%),
-      radial-gradient(circle at 75% 80%, rgba(196,181,253,0.7), transparent 50%),
-      linear-gradient(155deg, #38bdf8 0%, #2563eb 52%, #7c3aed 100%);
-    transition: opacity .5s ease, transform .5s ease;
+  .app {
+    position: relative; z-index: 1;
+    max-width: 480px; margin: 0 auto;
+    padding: calc(12px + env(safe-area-inset-top)) 14px calc(var(--nav-h) + 34px + env(safe-area-inset-bottom));
   }
-  #bfs-splash.hide { opacity: 0; transform: scale(1.06); pointer-events: none; }
-  .sp-ring { position: absolute; width: 200px; height: 200px; border-radius: 999px; border: 2px solid rgba(255,255,255,0.5); animation: spPulse 2s ease-out infinite; }
-  .sp-ring.r2 { animation-delay: .65s; }
-  @keyframes spPulse { 0% { transform: scale(.55); opacity: .9; } 100% { transform: scale(1.85); opacity: 0; } }
-  .sp-orb {
-    width: 104px; height: 104px; border-radius: 32px;
-    background: linear-gradient(145deg, rgba(255,255,255,0.82), rgba(255,255,255,0.34));
-    border: 1.5px solid rgba(255,255,255,0.95);
-    backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
-    box-shadow: 0 24px 60px rgba(15,23,42,0.28);
-    display: flex; align-items: center; justify-content: center; font-size: 52px;
-    animation: spFloat 1.8s ease-in-out infinite; position: relative; z-index: 2;
-  }
-  @keyframes spFloat { 0%,100%{transform:translateY(0) rotate(-3deg)} 50%{transform:translateY(-8px) rotate(3deg)} }
-  .sp-title { margin-top: 18px; font-size: 27px; font-weight: 900; letter-spacing: .07em; color: #fff; text-shadow: 0 6px 20px rgba(15,23,42,0.26); position: relative; z-index: 2; }
-  .sp-sub { margin-top: 4px; font-size: 12.5px; font-weight: 700; color: rgba(255,255,255,0.92); position: relative; z-index: 2; }
-  .sp-bar { width: 160px; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.34); overflow: hidden; margin-top: 16px; position: relative; z-index: 2; }
-  .sp-bar i { display: block; height: 100%; width: 42%; border-radius: 999px; background: linear-gradient(90deg,#fff,#fde047,#fff); animation: spSlide 1.1s ease-in-out infinite; }
-  @keyframes spSlide { 0%{transform:translateX(-110%)} 100%{transform:translateX(350%)} }
 
-  .wrap { max-width: 480px; margin: 0 auto; padding: 12px 14px 16px; }
-
-  /* Top Pill Bar */
+  /* Top bar */
   .topbar {
     display: flex; align-items: center; justify-content: space-between;
-    background: var(--glass-strong); border: 1.5px solid var(--border);
-    border-radius: 999px; padding: 7px 10px 7px 16px;
-    backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
-    box-shadow: var(--shadow); margin-bottom: 14px;
+    padding: 8px 10px 8px 16px;
+    background: var(--glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--border); border-radius: 999px;
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 14px;
   }
-  .topbar-title { font-size: 17px; font-weight: 900; letter-spacing: -.01em; display: flex; align-items: center; gap: 6px; }
-  .topbar-right { display: flex; align-items: center; gap: 8px; }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 17px; letter-spacing: -0.02em; }
+  .brand-mark {
+    width: 28px; height: 28px; border-radius: 9px;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    display: grid; place-items: center; color: #fff; font-size: 15px;
+    box-shadow: 0 6px 14px rgba(37, 99, 235, 0.35);
+  }
   .bal-pill {
-    display: inline-flex; align-items: center; gap: 7px;
-    background: #fff; border: 1px solid #e2e8f0; border-radius: 999px;
-    padding: 4px 4px 4px 11px; font-size: 13px; font-weight: 900;
-    box-shadow: 0 4px 12px rgba(15,23,42,0.06);
+    display: flex; align-items: center; gap: 8px;
+    background: var(--glass-strong); border: 1px solid var(--line);
+    padding: 5px 5px 5px 12px; border-radius: 999px;
+    font-weight: 700; font-size: 13.5px; cursor: pointer;
   }
-  .live-dot { width: 8px; height: 8px; border-radius: 999px; background: #cbd5e1; }
-  .live-dot.on { background: #10b981; box-shadow: 0 0 0 3px rgba(16,185,129,0.22); }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; transition: 0.25s; }
+  .status-dot.online { background: var(--mint); box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.18); }
   .plus-btn {
-    width: 26px; height: 26px; border-radius: 999px; border: 0;
-    background: linear-gradient(135deg, var(--blue), var(--blue2));
-    color: #fff; font-size: 17px; font-weight: 800; line-height: 1; cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 50%; border: none;
+    background: linear-gradient(135deg, var(--brand), var(--brand-2));
+    color: #fff; font-size: 18px; font-weight: 700; line-height: 1;
+    display: grid; place-items: center; cursor: pointer;
+    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3);
   }
 
-  /* Offline banner */
-  .off-banner {
-    display: none; margin-bottom: 12px; padding: 10px 14px; border-radius: 18px;
-    background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;
-    font-size: 12px; font-weight: 800; text-align: center;
+  /* Alert banner */
+  .banner {
+    display: none; align-items: center; gap: 10px;
+    padding: 11px 14px; border-radius: 16px; margin-bottom: 12px;
+    background: rgba(254, 242, 242, 0.9); border: 1px solid rgba(244, 63, 94, 0.22);
+    color: #9f1239; font-size: 12.5px; font-weight: 600; line-height: 1.35;
   }
-  .off-banner.show { display: block; }
+  .banner.show { display: flex; }
 
   /* Hero Balance Card */
   .hero {
-    border-radius: 28px; padding: 18px;
-    background: linear-gradient(145deg, rgba(196,216,255,0.62) 0%, rgba(232,222,255,0.68) 55%, rgba(212,240,255,0.72) 100%);
-    border: 1.5px solid rgba(255,255,255,0.92);
-    backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
-    box-shadow: 0 18px 40px rgba(37,99,235,0.14), inset 0 1px 0 #fff;
+    position: relative; overflow: hidden;
+    padding: 20px 18px 18px; border-radius: var(--r-lg);
+    background: linear-gradient(135deg, rgba(255,255,255,0.88) 0%, rgba(224,234,255,0.78) 55%, rgba(233,224,255,0.78) 100%);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-md);
+    backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+    margin-bottom: 16px;
   }
-  .hero-hello { font-size: 14px; font-weight: 700; color: #334155; }
-  .hero-bal { font-size: 32px; font-weight: 900; letter-spacing: -.03em; margin: 4px 0 14px; color: #0f172a; }
-  .hero-bal span { font-size: 15px; font-weight: 800; color: #475569; margin-left: 4px; }
-  .hero-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hero::before {
+    content: ""; position: absolute; width: 170px; height: 170px; border-radius: 50%;
+    right: -45px; top: -55px;
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.32), rgba(139, 92, 246, 0.28));
+    filter: blur(18px);
+  }
+  .hero-hello { position: relative; font-size: 13.5px; color: var(--ink-soft); font-weight: 600; margin-bottom: 4px; }
+  .hero-balance {
+    position: relative; display: flex; align-items: baseline; gap: 6px;
+    margin-bottom: 16px;
+  }
+  .hero-balance .num { font-size: 34px; font-weight: 900; letter-spacing: -0.03em; }
+  .hero-balance .unit { font-size: 15px; font-weight: 700; color: var(--ink-soft); }
+  .hero-actions { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn {
+    border: none; border-radius: 999px; padding: 12px 14px;
+    font-size: 14px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    transition: transform 0.14s ease, box-shadow 0.2s ease, opacity 0.2s;
+  }
+  .btn:active { transform: scale(0.96); }
   .btn-primary {
-    border: 0; border-radius: 999px; padding: 12px 14px; font-size: 13.5px; font-weight: 800; cursor: pointer;
-    background: linear-gradient(135deg, var(--blue), var(--blue2)); color: #fff;
-    box-shadow: 0 10px 22px rgba(37,99,235,0.28); transition: transform .14s;
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+    color: #fff; box-shadow: 0 10px 20px rgba(37, 99, 235, 0.28);
   }
-  .btn-primary:active { transform: scale(.97); }
-  .btn-white {
-    border: 1px solid rgba(255,255,255,0.95); border-radius: 999px; padding: 12px 14px;
-    font-size: 13.5px; font-weight: 800; cursor: pointer; background: rgba(255,255,255,0.92); color: #0f172a;
-    box-shadow: 0 8px 18px rgba(15,23,42,0.06); transition: transform .14s;
+  .btn-glass {
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--ink); border: 1px solid var(--line);
+    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.05);
   }
-  .btn-white:active { transform: scale(.97); }
+  .btn-mint {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #fff; box-shadow: 0 8px 18px rgba(16, 185, 129, 0.25);
+  }
+  .btn-sm { padding: 8px 12px; font-size: 12.5px; }
 
-  /* 4x2 iOS App Icon Grid */
-  .app-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 10px; margin: 20px 2px 14px; }
-  .app-item { display: flex; flex-direction: column; align-items: center; gap: 6px; border: 0; background: none; padding: 0; cursor: pointer; }
+  /* Quick Services Grid */
+  .section-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin: 16px 2px 10px;
+  }
+  .section-head h2 { margin: 0; font-size: 16.5px; font-weight: 800; letter-spacing: -0.02em; }
+  .section-head button {
+    border: none; background: none; color: var(--brand);
+    font-size: 13px; font-weight: 700; cursor: pointer; padding: 4px 6px;
+  }
+
+  .app-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 8px;
+    margin-bottom: 14px;
+  }
+  .app-tile {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    background: none; border: none; padding: 0; cursor: pointer;
+    color: var(--ink); font-size: 12px; font-weight: 650;
+  }
   .app-icon {
-    width: 62px; height: 62px; border-radius: 19px; display: flex; align-items: center; justify-content: center;
-    font-size: 30px; box-shadow: 0 10px 22px rgba(15,23,42,0.12), inset 0 1px 0 rgba(255,255,255,0.55);
-    transition: transform .16s cubic-bezier(.2,.9,.2,1);
+    width: 60px; height: 60px; border-radius: 19px;
+    display: grid; place-items: center; font-size: 27px;
+    box-shadow: 0 10px 22px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    transition: transform 0.18s cubic-bezier(.22,1,.36,1);
   }
-  .app-item:active .app-icon { transform: scale(.91); }
-  .app-label { font-size: 12px; font-weight: 700; color: #1e293b; }
-  .ic-gift { background: linear-gradient(145deg,#ff5f8a,#ff2e63); }
-  .ic-star { background: linear-gradient(145deg,#ffe259,#ffa751); }
-  .ic-prem { background: linear-gradient(145deg,#c084fc,#7c3aed); }
-  .ic-game { background: linear-gradient(145deg,#38bdf8,#2563eb); }
-  .ic-nft { background: linear-gradient(145deg,#818cf8,#6366f1); }
-  .ic-rent { background: linear-gradient(145deg,#38bdf8,#06b6d4); }
-  .ic-rem { background: linear-gradient(145deg,#34d399,#059669); }
-  .ic-sup { background: linear-gradient(145deg,#fb7185,#f43f5e); }
+  .app-tile:active .app-icon { transform: scale(0.9); }
+  .ic-gift    { background: linear-gradient(145deg, #ff5e8a, #f43f5e); }
+  .ic-stars   { background: linear-gradient(145deg, #fde047, #f59e0b); }
+  .ic-prem    { background: linear-gradient(145deg, #a78bfa, #7c3aed); }
+  .ic-games   { background: linear-gradient(145deg, #38bdf8, #2563eb); }
+  .ic-nft     { background: linear-gradient(145deg, #818cf8, #4f46e5); }
+  .ic-rent    { background: linear-gradient(145deg, #22d3ee, #0284c7); }
+  .ic-num     { background: linear-gradient(145deg, #34d399, #059669); }
+  .ic-smm     { background: linear-gradient(145deg, #fb923c, #ea580c); }
 
-  /* Floating Live New-NFT / Gift Pill */
-  .live-pill {
+  /* Promo / Ticker Card */
+  .ticker {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    background: var(--glass-strong); border: 1.5px solid #fff;
-    border-radius: 22px; padding: 12px 15px; margin: 12px 0 14px;
-    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-    box-shadow: var(--shadow); cursor: pointer;
+    padding: 13px 15px; border-radius: 20px; margin-bottom: 16px;
+    background: linear-gradient(120deg, rgba(255,255,255,0.88), rgba(238,242,255,0.88));
+    border: 1px solid var(--border); box-shadow: var(--shadow-sm);
+    cursor: pointer;
   }
-  .live-pill b { font-size: 13.5px; color: #0f172a; }
-  .live-pill span { color: var(--blue); font-weight: 900; font-size: 13px; }
+  .ticker-l { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; }
+  .ticker-badge {
+    width: 34px; height: 34px; border-radius: 12px; display: grid; place-items: center;
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: #fff; font-size: 17px;
+  }
+  .ticker-sub { font-size: 11.5px; color: var(--ink-soft); font-weight: 600; margin-top: 1px; }
+  .ticker-cta {
+    padding: 7px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+    background: rgba(37, 99, 235, 0.1); color: var(--brand); white-space: nowrap;
+  }
 
-  /* Section header */
-  .sec-head { display: flex; align-items: center; justify-content: space-between; margin: 16px 2px 10px; }
-  .sec-head h3 { margin: 0; font-size: 16.5px; font-weight: 900; }
-  .sec-link { border: 0; background: none; color: var(--blue); font-size: 12.5px; font-weight: 800; cursor: pointer; }
+  /* Views */
+  .view { display: none; animation: fadeUp 0.24s ease; }
+  .view.active { display: block; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
 
-  /* 3D Tilt + IntersectionObserver Floating Cards */
-  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
-  .card3d {
-    border-radius: 22px; padding: 12px; background: var(--glass-strong);
-    border: 1.5px solid rgba(255,255,255,0.95);
-    box-shadow: 0 10px 26px rgba(37,99,235,0.09);
+  /* Cards grid for Gifts / NFTs / Items */
+  .cards-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;
+  }
+  .item-card {
+    position: relative; overflow: hidden;
+    border-radius: 22px; padding: 12px;
+    background: var(--glass-strong); border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    display: flex; flex-direction: column; gap: 8px;
+    cursor: pointer;
     transform-style: preserve-3d;
-    transition: transform .18s ease, box-shadow .18s ease;
-    cursor: pointer; position: relative; overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
   }
-  .card3d:hover { transform: perspective(700px) rotateX(4deg) rotateY(-4deg) translateY(-2px); box-shadow: 0 16px 34px rgba(37,99,235,0.18); }
-  .card3d.oos { opacity: .66; background: rgba(248,250,252,0.88); }
-  .media-box {
-    width: 100%; height: 92px; border-radius: 16px;
-    display: flex; align-items: center; justify-content: center;
-    margin-bottom: 8px; overflow: hidden; font-size: 44px;
-    background: linear-gradient(135deg, #e0f2fe, #ede9fe);
+  .item-card:hover { box-shadow: var(--shadow-md); }
+  .item-media {
+    height: 108px; border-radius: 16px;
+    display: grid; place-items: center;
+    background: radial-gradient(circle at 30% 25%, #fff, #e8efff 75%);
+    overflow: hidden; position: relative;
   }
-  .media-box img { width: 88%; height: 88%; object-fit: contain; }
-  .media-box .lottie-slot { width: 86px; height: 86px; }
-  .card3d.in-view .float-anim {
-    animation: giftFloat var(--fdur, 3.2s) ease-in-out var(--fdelay, 0s) infinite;
+  .item-media img {
+    width: 78px; height: 78px; object-fit: contain;
+    will-change: transform;
   }
-  @keyframes giftFloat {
-    0%, 100% { transform: translateY(0px) rotate(-2deg); }
-    50% { transform: translateY(-7px) rotate(2deg); }
+  .item-emoji {
+    font-size: 52px; line-height: 1; display: inline-block;
+    will-change: transform;
+    filter: drop-shadow(0 8px 12px rgba(15, 23, 42, 0.14));
   }
-  .c-name { font-size: 13px; font-weight: 900; color: #0f172a; line-height: 1.25; }
-  .c-desc { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.25; }
-  .c-price { font-size: 13.5px; font-weight: 900; color: var(--blue2); margin-top: 6px; }
-  .pill { display: inline-block; margin-top: 5px; padding: 3px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; }
-  .pill.ok { background: #dcfce7; color: #166534; }
-  .pill.no { background: #fee2e2; color: #991b1b; }
+  /* Animated floating only when visible via IntersectionObserver */
+  .item-card.in-view .float-anim {
+    animation: floatY 3.6s ease-in-out infinite;
+    animation-delay: var(--delay, 0s);
+  }
+  @keyframes floatY {
+    0%, 100% { transform: translateY(0) rotate(-2deg); }
+    50% { transform: translateY(-7px) rotate(2.5deg); }
+  }
+  .item-title { font-size: 13.5px; font-weight: 800; line-height: 1.25; }
+  .item-desc { font-size: 11.5px; color: var(--ink-soft); font-weight: 600; }
+  .item-price {
+    margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .price-chip {
+    background: rgba(37, 99, 235, 0.09); color: var(--brand);
+    padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 800;
+  }
+  .star-chip { font-size: 11.5px; font-weight: 700; color: #b45309; }
 
-  /* Tabs inside Games/Catalog */
-  .chips { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; scrollbar-width: none; }
-  .chips::-webkit-scrollbar { display: none; }
-  .chip {
-    flex-shrink: 0; border: 1px solid #dbeafe; background: rgba(255,255,255,0.9); color: #1e293b;
-    border-radius: 999px; padding: 8px 14px; font-size: 12.5px; font-weight: 800; cursor: pointer;
-    display: inline-flex; align-items: center; gap: 6px;
+  /* Tabs / Pills */
+  .pills {
+    display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px;
+    scrollbar-width: none;
   }
-  .chip.active { background: linear-gradient(135deg, var(--blue), var(--blue2)); color: #fff; border-color: transparent; box-shadow: 0 6px 16px rgba(37,99,235,0.28); }
-  .chip img { width: 16px; height: 16px; border-radius: 4px; object-fit: cover; }
+  .pills::-webkit-scrollbar { display: none; }
+  .pill {
+    border: 1px solid var(--border); background: var(--glass);
+    color: var(--ink-soft); padding: 8px 14px; border-radius: 999px;
+    font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer;
+    box-shadow: var(--shadow-sm);
+  }
+  .pill.active {
+    background: linear-gradient(135deg, var(--brand), var(--brand-2));
+    color: #fff; border-color: transparent;
+  }
+
+  /* List rows */
+  .panel {
+    background: var(--glass-strong); border: 1px solid var(--border);
+    border-radius: 22px; padding: 14px; box-shadow: var(--shadow-sm);
+    margin-bottom: 12px;
+  }
+  .list-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 10px; border-bottom: 1px solid var(--line);
+  }
+  .list-row:last-child { border-bottom: none; }
+  .row-l { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .row-ico {
+    width: 40px; height: 40px; border-radius: 13px; flex-shrink: 0;
+    background: #eef4ff; display: grid; place-items: center; font-size: 20px; overflow: hidden;
+  }
+  .row-ico img { width: 100%; height: 100%; object-fit: cover; }
+  .row-title { font-size: 13.5px; font-weight: 750; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-sub { font-size: 11.5px; color: var(--ink-soft); font-weight: 600; }
+  .badge-out {
+    font-size: 10.5px; font-weight: 700; color: #be123c;
+    background: #ffe4e6; padding: 3px 8px; border-radius: 999px;
+  }
 
   /* Inputs */
-  .inp {
-    width: 100%; border-radius: 16px; border: 1.5px solid #cbd5e1; background: #fff;
-    padding: 12px 14px; font-size: 14.5px; font-weight: 700; color: #0f172a; outline: none;
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .field label { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+  .input {
+    width: 100%; padding: 12px 14px; border-radius: 14px;
+    border: 1px solid rgba(15, 23, 42, 0.11); background: #fff;
+    font-size: 14px; font-weight: 600; color: var(--ink); outline: none;
   }
-  .inp:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(10,132,255,0.16); }
+  .input:focus { border-color: var(--brand); box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12); }
 
-  /* Frosted Bottom Pill Navigation (NO overlapping buttons!) */
-  .bnav {
-    position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 50;
-    width: calc(100% - 24px); max-width: 456px;
-    background: linear-gradient(90deg, rgba(224,242,254,0.82), rgba(243,232,255,0.82), rgba(252,231,243,0.82));
-    border: 1.5px solid rgba(255,255,255,0.95);
-    backdrop-filter: blur(26px) saturate(180%); -webkit-backdrop-filter: blur(26px) saturate(180%);
-    border-radius: 999px; padding: 6px;
-    display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px;
-    box-shadow: 0 14px 36px rgba(15,23,42,0.16);
+  /* Floating Bottom Pill Navigation — CLEAN, ZERO OVERLAP */
+  .bottom-nav {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    width: min(452px, calc(100% - 24px));
+    height: 66px; padding: 6px;
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.14);
+    z-index: 40;
   }
-  .bnav button {
-    border: 0; background: transparent; border-radius: 999px; padding: 8px 2px;
-    display: flex; flex-direction: column; align-items: center; gap: 2px;
-    font-size: 10.5px; font-weight: 800; color: #475569; cursor: pointer;
-    transition: background .18s, color .18s;
+  .nav-btn {
+    border: none; background: transparent; border-radius: 999px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    color: var(--ink-soft); font-size: 10.5px; font-weight: 700; cursor: pointer;
+    transition: background 0.2s, color 0.2s;
   }
-  .bnav button .ico { font-size: 18px; line-height: 1; }
-  .bnav button.active { background: #fff; color: var(--blue); box-shadow: 0 4px 12px rgba(15,23,42,0.08); }
+  .nav-btn .ni { font-size: 19px; line-height: 1; }
+  .nav-btn.active {
+    background: #fff; color: var(--brand);
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.14);
+  }
 
-  /* Modal Sheet */
-  .overlay {
-    position: fixed; inset: 0; z-index: 9990; display: none; align-items: flex-end; justify-content: center;
-    padding: 10px; background: rgba(15,23,42,0.44); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  /* Bottom Sheet Modal */
+  .sheet-backdrop {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.36);
+    backdrop-filter: blur(6px); z-index: 80; display: none;
+    align-items: flex-end; justify-content: center;
   }
-  .overlay.open { display: flex; }
-  @media (min-width: 520px) { .overlay { align-items: center; } }
+  .sheet-backdrop.open { display: flex; }
   .sheet {
-    width: 100%; max-width: 450px; max-height: 90vh; overflow-y: auto;
-    border-radius: 30px; padding: 20px 18px 22px;
-    background: linear-gradient(155deg, rgba(255,255,255,0.97), rgba(240,249,255,0.95));
-    border: 1.5px solid #fff; box-shadow: 0 28px 80px rgba(15,23,42,0.32);
+    width: 100%; max-width: 480px; max-height: 86vh; overflow-y: auto;
+    background: #ffffff; border-radius: 28px 28px 0 0;
+    padding: 14px 18px calc(24px + env(safe-area-inset-bottom));
+    box-shadow: 0 -18px 48px rgba(15, 23, 42, 0.18);
+    animation: slideUp 0.24s cubic-bezier(.22,1,.36,1);
   }
-  .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-  .sheet-title { font-size: 20px; font-weight: 900; }
-  .x-btn { width: 32px; height: 32px; border-radius: 999px; border: 0; background: #e2e8f0; color: #334155; font-weight: 900; cursor: pointer; font-size: 15px; }
-  .alert-box { padding: 13px; border-radius: 18px; background: #fef2f2; border: 1.5px solid #fecaca; color: #991b1b; font-size: 12.5px; font-weight: 700; line-height: 1.45; margin: 10px 0; }
-  .alert-box a { display: block; text-align: center; margin-top: 9px; padding: 10px; border-radius: 999px; background: #ef4444; color: #fff; text-decoration: none; font-weight: 800; }
-  .copy-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 10px 12px; margin-top: 8px; }
-  .copy-row code { font-size: 14.5px; font-weight: 900; }
-  .copy-btn { border: 0; border-radius: 10px; padding: 7px 11px; background: var(--blue); color: #fff; font-size: 11.5px; font-weight: 800; cursor: pointer; }
-  .timer-bar { height: 6px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin-top: 10px; }
-  .timer-fill { height: 100%; background: linear-gradient(90deg, #10b981, #0ea5e9); transition: width 1s linear; }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .sheet-handle { width: 42px; height: 4px; border-radius: 999px; background: #cbd5e1; margin: 0 auto 14px; }
+  .sheet h3 { margin: 0 0 12px; font-size: 18px; font-weight: 850; }
 
   /* Toast */
-  #toast {
-    position: fixed; top: 16px; left: 50%; transform: translateX(-50%) translateY(-80px);
-    z-index: 999999; padding: 10px 16px; border-radius: 999px;
-    background: rgba(15,23,42,0.92); color: #fff; font-size: 12.5px; font-weight: 800;
-    transition: transform .25s ease; max-width: 92vw; text-align: center;
-    box-shadow: 0 12px 30px rgba(0,0,0,0.22);
+  .toast {
+    position: fixed; top: calc(16px + env(safe-area-inset-top)); left: 50%;
+    transform: translateX(-50%) translateY(-24px);
+    background: #0f172a; color: #fff;
+    padding: 10px 16px; border-radius: 999px;
+    font-size: 13px; font-weight: 700;
+    opacity: 0; pointer-events: none; transition: 0.25s; z-index: 100;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.25);
+    max-width: 90%; text-align: center;
   }
-  #toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .empty { text-align: center; padding: 26px 14px; color: var(--ink-soft); font-size: 13px; font-weight: 600; }
 </style>
 </head>
 <body>
+<div class="aurora"></div>
+<div class="toast" id="toast"></div>
 
-<div id="bfs-splash">
-  <div class="sp-ring"></div>
-  <div class="sp-ring r2"></div>
-  <div class="sp-orb">⭐</div>
-  <div class="sp-title">BUYFINSTARS</div>
-  <div class="sp-sub">Stars · Premium · O'yinlar · Giftlar · NFT</div>
-  <div class="sp-bar"><i></i></div>
-</div>
-
-<div id="toast"></div>
-
-<div class="wrap">
-  <div class="topbar">
-    <div class="topbar-title" id="topTitle">Do'kon</div>
-    <div class="topbar-right">
-      <div class="bal-pill">
-        <span class="live-dot" id="liveDot"></span>
-        <span id="topBal">—</span>
-        <button class="plus-btn" type="button" onclick="openTopUp()" aria-label="To'ldirish">+</button>
-      </div>
+<div class="app">
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">★</div>
+      <span>BuyFinStars</span>
     </div>
+    <div class="bal-pill" onclick="openTopup()">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="topBalance">—</span>
+      <button class="plus-btn" type="button" aria-label="Balans to'ldirish">+</button>
+    </div>
+  </header>
+
+  <div class="banner" id="offlineBanner">
+    <span>⚠️</span>
+    <span>Server bilan aloqa yo'q — ma'lumotlar zaxira rejimda. To'lovlar vaqtincha yopiq.</span>
   </div>
 
-  <div class="off-banner" id="offBanner">⚠️ Server bilan aloqa yo'q — ma'lumotlar zaxira rejimda. To'lovlar vaqtincha yopiq.</div>
+  <!-- HOME VIEW -->
+  <section class="view active" id="view-home">
+    <div class="hero">
+      <div class="hero-hello" id="helloText">Salom! 👋</div>
+      <div class="hero-balance">
+        <span class="num" id="heroBalance">—</span>
+        <span class="unit">so'm</span>
+      </div>
+      <div class="hero-actions">
+        <button class="btn btn-primary" onclick="openTopup()">+ To'ldirish</button>
+        <button class="btn btn-glass" onclick="switchView('orders')">🛍 Buyurtmalar</button>
+      </div>
+    </div>
 
-  <div id="app"></div>
+    <div class="app-grid">
+      <button class="app-tile" onclick="switchView('gifts')"><div class="app-icon ic-gift">🎁</div><span>Giftlar</span></button>
+      <button class="app-tile" onclick="openStarsSheet()"><div class="app-icon ic-stars">⭐</div><span>Stars</span></button>
+      <button class="app-tile" onclick="openPremiumSheet()"><div class="app-icon ic-prem">💎</div><span>Premium</span></button>
+      <button class="app-tile" onclick="switchView('games')"><div class="app-icon ic-games">🎮</div><span>O'yinlar</span></button>
+      <button class="app-tile" onclick="switchView('nft')"><div class="app-icon ic-nft">🖼</div><span>NFT</span></button>
+      <button class="app-tile" onclick="switchView('more'); setMoreTab('rent')"><div class="app-icon ic-rent">⏳</div><span>Ijara</span></button>
+      <button class="app-tile" onclick="switchView('more'); setMoreTab('numbers')"><div class="app-icon ic-num">📱</div><span>Nomer</span></button>
+      <button class="app-tile" onclick="switchView('more'); setMoreTab('smm')"><div class="app-icon ic-smm">🚀</div><span>Nakrutka</span></button>
+    </div>
+
+    <div class="ticker" onclick="switchView('gifts')">
+      <div class="ticker-l">
+        <div class="ticker-badge">✨</div>
+        <div>
+          <div id="tickerTitle">11 ta Telegram Gift tayyor</div>
+          <div class="ticker-sub" id="tickerSub">Tezkor yetkazish · Animatsiyali katalog</div>
+        </div>
+      </div>
+      <div class="ticker-cta">Ko'rish →</div>
+    </div>
+
+    <div class="section-head">
+      <h2>🎁 Mashhur Giftlar</h2>
+      <button onclick="switchView('gifts')">Barchasi →</button>
+    </div>
+    <div class="cards-grid" id="homeGiftsGrid"></div>
+
+    <div class="section-head">
+      <h2>🎮 Top O'yinlar</h2>
+      <button onclick="switchView('games')">Barchasi →</button>
+    </div>
+    <div class="panel" id="homeGamesList"></div>
+  </section>
+
+  <!-- GIFTS VIEW -->
+  <section class="view" id="view-gifts">
+    <div class="section-head" style="margin-top:0">
+      <h2>🎁 Giftlar & Eslatmalar</h2>
+      <button onclick="openReminderModal()">🎂 + Eslatma</button>
+    </div>
+    <div class="pills">
+      <button class="pill active" onclick="filterGifts('all', this)">Barchasi</button>
+      <button class="pill" onclick="filterGifts('tg', this)">Telegram (11)</button>
+      <button class="pill" onclick="filterGifts('live', this)">Jonli katalog</button>
+      <button class="pill" onclick="filterGifts('reminders', this)">🎂 Eslatmalar</button>
+    </div>
+    <div class="cards-grid" id="giftsGrid"></div>
+    <div class="panel" id="remindersBox" style="display:none"></div>
+  </section>
+
+  <!-- NFT VIEW -->
+  <section class="view" id="view-nft">
+    <div class="section-head" style="margin-top:0">
+      <h2>🖼 NFT Kolleksiyalar</h2>
+      <button onclick="loadAllData()">🔄 Yangilash</button>
+    </div>
+    <div class="cards-grid" id="nftGrid"></div>
+  </section>
+
+  <!-- GAMES VIEW -->
+  <section class="view" id="view-games">
+    <div class="section-head" style="margin-top:0">
+      <h2>🎮 O'yinlar Do'koni</h2>
+    </div>
+    <div class="pills" id="gameTabs"></div>
+    <div class="panel" id="gameDetail"></div>
+  </section>
+
+  <!-- MORE AEON SERVICES (Ijara, Nomer, SMM, Reaksiya, Gift sotish) -->
+  <section class="view" id="view-more">
+    <div class="section-head" style="margin-top:0">
+      <h2>⚡️ Qo'shimcha Xizmatlar</h2>
+    </div>
+    <div class="pills">
+      <button class="pill active" data-mtab="rent" onclick="setMoreTab('rent')">⏳ Ijara</button>
+      <button class="pill" data-mtab="numbers" onclick="setMoreTab('numbers')">📱 Nomer</button>
+      <button class="pill" data-mtab="smm" onclick="setMoreTab('smm')">🚀 Nakrutka</button>
+      <button class="pill" data-mtab="reaction" onclick="setMoreTab('reaction')">⭐ Reaksiya</button>
+      <button class="pill" data-mtab="giftsell" onclick="setMoreTab('giftsell')">💰 Gift sotish</button>
+    </div>
+    <div id="moreContent" class="panel"><div class="empty">Yuklanmoqda...</div></div>
+  </section>
+
+  <!-- ORDERS VIEW -->
+  <section class="view" id="view-orders">
+    <div class="section-head" style="margin-top:0">
+      <h2>📦 Buyurtmalarim</h2>
+      <button onclick="loadUser()">🔄 Yangilash</button>
+    </div>
+    <div class="panel" id="ordersList"><div class="empty">Hozircha buyurtmalar yo'q</div></div>
+  </section>
 </div>
 
-<nav class="bnav" id="bnav">
-  <button class="active" data-tab="home" onclick="setTab('home')"><span class="ico">🏠</span>Do'kon</button>
-  <button data-tab="games" onclick="setTab('games')"><span class="ico">🎮</span>O'yinlar</button>
-  <button data-tab="gifts" onclick="setTab('gifts')"><span class="ico">🎁</span>Giftlar</button>
-  <button data-tab="nft" onclick="setTab('nft')"><span class="ico">✨</span>NFT</button>
-  <button data-tab="orders" onclick="setTab('orders')"><span class="ico">🛍</span>Buyurtma</button>
+<!-- Clean Bottom Navigation -->
+<nav class="bottom-nav" aria-label="Asosiy menyu">
+  <button class="nav-btn active" data-nav="home" onclick="switchView('home')"><span class="ni">🏠</span><span>Do'kon</span></button>
+  <button class="nav-btn" data-nav="gifts" onclick="switchView('gifts')"><span class="ni">🎁</span><span>Giftlar</span></button>
+  <button class="nav-btn" data-nav="nft" onclick="switchView('nft')"><span class="ni">✨</span><span>NFT</span></button>
+  <button class="nav-btn" data-nav="games" onclick="switchView('games')"><span class="ni">🎮</span><span>O'yinlar</span></button>
+  <button class="nav-btn" data-nav="orders" onclick="switchView('orders')"><span class="ni">🛍</span><span>Tarix</span></button>
 </nav>
 
-<div class="overlay" id="overlay" onclick="if(event.target===this) closeSheet()">
-  <div class="sheet" id="sheet"></div>
+<!-- Reusable Modal Sheet -->
+<div class="sheet-backdrop" id="sheetBg" onclick="if(event.target===this) closeSheet()">
+  <div class="sheet" id="sheetBox">
+    <div class="sheet-handle"></div>
+    <div id="sheetContent"></div>
+  </div>
 </div>
 
 <script>
-(function () {
-  const DEFAULT_API = "https://sara-framed-wet-essential.trycloudflare.com";
-  const params = new URLSearchParams(location.search);
-  const qApi = params.get("api");
-  if (qApi) { try { localStorage.setItem("bfs_api_v5", qApi.replace(/\/+$/, "")); } catch (e) {} }
-  let API = DEFAULT_API;
-  try { API = (qApi || localStorage.getItem("bfs_api_v5") || DEFAULT_API).replace(/\/+$/, ""); } catch (e) {}
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
 
-  const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-  if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
-  const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
-  const USER_ID = (tgUser && tgUser.id) ? tgUser.id : (parseInt(params.get("user_id") || "0", 10) || 0);
+const params = new URLSearchParams(location.search);
+const API_BASE = (params.get("api") || localStorage.getItem("bfs_api_base") || "https://sara-framed-wet-essential.trycloudflare.com").replace(/\/+$/, "");
+if (params.get("api")) localStorage.setItem("bfs_api_base", API_BASE);
 
-  // Built-in 11 Telegram Gifts (from user's screenshot)
-  const BASE_GIFTS = [
-    { id: "tg_heart", emoji: "💝", name: "Yurakcha", stars: 15, price_uzs: 2900, desc: "15 ⭐ · Telegram gift", bg: "linear-gradient(135deg,#ffe4e6,#fecdd3)" },
-    { id: "tg_rose", emoji: "🌹", name: "Atirgul", stars: 25, price_uzs: 4925, desc: "25 ⭐ · Telegram gift", bg: "linear-gradient(135deg,#fee2e2,#fecaca)" },
-    { id: "tg_box", emoji: "🎁", name: "Sovg'a quti", stars: 25, price_uzs: 4925, desc: "25 ⭐ · Telegram gift", bg: "linear-gradient(135deg,#ffedd5,#fed7aa)" },
-    { id: "tg_cake", emoji: "🎂", name: "Tort", stars: 50, price_uzs: 9850, desc: "50 ⭐ · Tug'ilgan kun", bg: "linear-gradient(135deg,#fce7f3,#fbcfe8)" },
-    { id: "tg_bouquet", emoji: "💐", name: "Guldasta", stars: 50, price_uzs: 9850, desc: "50 ⭐ · Telegram gift", bg: "linear-gradient(135deg,#dcfce7,#bbf7d0)" },
-    { id: "tg_rocket", emoji: "🚀", name: "Raketa", stars: 50, price_uzs: 9850, desc: "50 ⭐ · Telegram gift", bg: "linear-gradient(135deg,#dbeafe,#bfdbfe)" },
-    { id: "tg_bear", emoji: "🧸", name: "Ayiqcha", stars: 50, price_uzs: 9500, desc: "50 ⭐ · Eng ommabop", bg: "linear-gradient(135deg,#fef3c7,#fde68a)" },
-    { id: "tg_champ", emoji: "🍾", name: "Shampan", stars: 50, price_uzs: 9850, desc: "50 ⭐ · Bayram uchun", bg: "linear-gradient(135deg,#ecfccb,#d9f99d)" },
-    { id: "tg_cup", emoji: "🏆", name: "Kubok", stars: 100, price_uzs: 19700, desc: "100 ⭐ · G'olibga", bg: "linear-gradient(135deg,#fef9c3,#fde047)" },
-    { id: "tg_gem", emoji: "💎", name: "Olmos", stars: 100, price_uzs: 19700, desc: "100 ⭐ · Noyob gift", bg: "linear-gradient(135deg,#cffafe,#a5f3fc)" },
-    { id: "tg_ring", emoji: "💍", name: "Uzuk", stars: 100, price_uzs: 19700, desc: "100 ⭐ · Maxsus sovg'a", bg: "linear-gradient(135deg,#ede9fe,#ddd6fe)" },
-  ];
+const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || null;
+const USER_ID = tgUser ? tgUser.id : Number(params.get("user_id") || 0);
+const USER_NAME = tgUser ? (tgUser.first_name || tgUser.username || "") : "";
 
-  const S = {
-    online: false,
-    tab: "home",
-    gameSlug: "pubg-mobile",
-    user: { name: tgUser ? (tgUser.first_name || "") : "", username: tgUser ? (tgUser.username || "") : "", balance: 0 },
-    starPrice: 220,
-    premium: [
-      { months: 3, price_uzs: 175000, icon: "💎" },
-      { months: 6, price_uzs: 240000, icon: "💎" },
-      { months: 12, price_uzs: 410000, icon: "👑" },
-    ],
-    games: [],
-    gifts: BASE_GIFTS.slice(),
-    nfts: [],
-    orders: [],
-    cards: [],
-    payMeta: { userbot_connected: false, min_deposit: 10000, max_deposit: 10000000, bonus_percent: 0, timeout_min: 15, bot_handle: "buyfinstarsbot" },
-  };
+const TG_GIFTS = [
+  { id: "tg_1", emoji: "💝", name: "Yurak Gift", stars: 15, price_uzs: 2900, src: "tg" },
+  { id: "tg_2", emoji: "🌹", name: "Atirgul", stars: 25, price_uzs: 4925, src: "tg" },
+  { id: "tg_3", emoji: "🎁", name: "Sovg'a qutisi", stars: 25, price_uzs: 4925, src: "tg" },
+  { id: "tg_4", emoji: "🎂", name: "Tort", stars: 50, price_uzs: 9850, src: "tg" },
+  { id: "tg_5", emoji: "💐", name: "Guldasta", stars: 50, price_uzs: 9850, src: "tg" },
+  { id: "tg_6", emoji: "🚀", name: "Raketa", stars: 50, price_uzs: 9850, src: "tg" },
+  { id: "tg_7", emoji: "🧸", name: "Ayiqcha", stars: 50, price_uzs: 9500, src: "tg" },
+  { id: "tg_8", emoji: "🍾", name: "Shampan", stars: 50, price_uzs: 9850, src: "tg" },
+  { id: "tg_9", emoji: "🏆", name: "Kubok", stars: 100, price_uzs: 19700, src: "tg" },
+  { id: "tg_10", emoji: "💎", name: "Olmos", stars: 100, price_uzs: 19700, src: "tg" },
+  { id: "tg_11", emoji: "💍", name: "Uzuk", stars: 100, price_uzs: 19700, src: "tg" }
+];
 
-  function fmt(n) { return Number(n || 0).toLocaleString("ru-RU").replace(/,/g, " "); }
-  function esc(s) { return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
-  function proxy(u) { return (u && /^https?:\/\//i.test(u)) ? (API + "/api/media-proxy?url=" + encodeURIComponent(u)) : (u || ""); }
-  function toast(msg) {
-    const t = document.getElementById("toast");
-    t.textContent = msg; t.classList.add("show");
-    clearTimeout(window._tt); window._tt = setTimeout(() => t.classList.remove("show"), 2600);
+let state = {
+  online: false,
+  balance: 0,
+  starPrice: 220,
+  premium: [
+    { months: 3, price_uzs: 175000, icon: "💎" },
+    { months: 6, price_uzs: 240000, icon: "💎" },
+    { months: 12, price_uzs: 410000, icon: "👑" }
+  ],
+  liveGifts: [],
+  nfts: [],
+  games: [],
+  activeGameSlug: "",
+  orders: [],
+  cards: [],
+  giftFilter: "all",
+  moreTab: "rent"
+};
+
+function fmt(n) { return Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(window.__tTimer);
+  window.__tTimer = setTimeout(() => el.classList.remove("show"), 2800);
+}
+function proxyUrl(u) {
+  if (!u) return "";
+  return u.startsWith("http") ? `${API_BASE}/api/media-proxy?url=${encodeURIComponent(u)}` : u;
+}
+
+async function apiGet(path) {
+  const ctrl = new AbortController();
+  const id = setTimeout(() => ctrl.abort(), 9000);
+  try {
+    const r = await fetch(API_BASE + path, { signal: ctrl.signal });
+    clearTimeout(id);
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return await r.json();
+  } catch (e) {
+    clearTimeout(id);
+    throw e;
   }
-  window.toast = toast;
+}
+async function apiPost(path, body) {
+  const r = await fetch(API_BASE + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  return await r.json();
+}
 
-  function openSheet(html) { document.getElementById("sheet").innerHTML = html; document.getElementById("overlay").classList.add("open"); }
-  window.closeSheet = function () {
-    clearInterval(window._pTimer); clearInterval(window._pTick);
-    document.getElementById("overlay").classList.remove("open");
-  };
+function setOnline(ok) {
+  state.online = ok;
+  document.getElementById("statusDot").classList.toggle("online", ok);
+  document.getElementById("offlineBanner").classList.toggle("show", !ok);
+}
 
-  // IntersectionObserver for smooth lazy floating & lottie-web rendering
-  const obs = ("IntersectionObserver" in window) ? new IntersectionObserver((entries) => {
-    entries.forEach(en => {
-      const el = en.target;
-      if (en.isIntersecting) {
-        el.classList.add("in-view");
-        const slot = el.querySelector("[data-lottie]");
-        if (slot && !slot.dataset.loaded && window.lottie) {
-          slot.dataset.loaded = "1";
-          const url = slot.getAttribute("data-lottie");
-          try {
-            window.lottie.loadAnimation({ container: slot, renderer: "svg", loop: true, autoplay: true, path: proxy(url) });
-          } catch (e) {}
-        }
-      } else {
-        el.classList.remove("in-view");
-      }
-    });
-  }, { threshold: 0.12 }) : null;
+function updateBalanceUI() {
+  document.getElementById("helloText").textContent = USER_NAME ? `Salom, ${USER_NAME}! 👋` : "Salom! 👋";
+  const txt = state.online ? fmt(state.balance) : "—";
+  document.getElementById("heroBalance").textContent = txt;
+  document.getElementById("topBalance").textContent = txt;
+}
 
-  function attachObservers() {
-    document.querySelectorAll(".card3d").forEach((el, i) => {
-      el.style.setProperty("--fdelay", ((i % 6) * 0.28).toFixed(2) + "s");
-      el.style.setProperty("--fdur", (2.8 + (i % 4) * 0.35).toFixed(2) + "s");
-      if (obs) obs.observe(el); else el.classList.add("in-view");
-    });
+function switchView(name) {
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  const target = document.getElementById("view-" + name);
+  if (target) target.classList.add("active");
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.nav === name));
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (name === "more") setMoreTab(state.moreTab);
+  observeCards();
+}
+
+function openSheet(html) {
+  document.getElementById("sheetContent").innerHTML = html;
+  document.getElementById("sheetBg").classList.add("open");
+}
+function closeSheet() { document.getElementById("sheetBg").classList.remove("open"); }
+
+/* IntersectionObserver so only visible gift/NFT cards animate */
+let cardObserver = null;
+function observeCards() {
+  if (!("IntersectionObserver" in window)) {
+    document.querySelectorAll(".item-card").forEach(el => el.classList.add("in-view"));
+    return;
   }
-
-  async function apiGet(path) {
-    try {
-      const r = await fetch(API + path);
-      if (!r.ok) return null;
-      return await r.json();
-    } catch (e) { return null; }
+  if (!cardObserver) {
+    cardObserver = new IntersectionObserver(entries => {
+      entries.forEach(en => en.target.classList.toggle("in-view", en.isIntersecting));
+    }, { threshold: 0.1 });
   }
+  document.querySelectorAll(".item-card").forEach(el => {
+    cardObserver.observe(el);
+    bindTilt(el);
+  });
+}
 
-  async function syncAll() {
-    const [cfg, cat, pg, crd] = await Promise.all([
-      apiGet("/api/config"),
-      apiGet("/api/catalog" + (USER_ID ? "?user_id=" + USER_ID : "")),
-      apiGet("/api/pdf-games"),
-      apiGet("/api/cards"),
-    ]);
-    S.online = Boolean(cfg && cfg.ok);
-    document.getElementById("liveDot").classList.toggle("on", S.online);
-    document.getElementById("offBanner").classList.toggle("show", !S.online);
+function bindTilt(card) {
+  if (card.dataset.tiltBound) return;
+  card.dataset.tiltBound = "1";
+  card.addEventListener("pointermove", e => {
+    const r = card.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    card.style.transform = `perspective(500px) rotateX(${(-y * 9).toFixed(1)}deg) rotateY(${(x * 9).toFixed(1)}deg)`;
+  });
+  card.addEventListener("pointerleave", () => { card.style.transform = ""; });
+}
 
-    if (crd && crd.ok) {
-      S.cards = crd.cards || [];
-      S.payMeta = Object.assign(S.payMeta, crd);
-    }
-    if (pg && pg.ok && Array.isArray(pg.games)) S.games = pg.games;
-    if (cat && cat.ok) {
-      if (cat.stars && cat.stars.unit_price_uzs) S.starPrice = cat.stars.unit_price_uzs;
-      if (Array.isArray(cat.premium) && cat.premium.length) S.premium = cat.premium;
-      if (Array.isArray(cat.gifts) && cat.gifts.length) {
-        const apiGifts = cat.gifts.map(g => ({
-          id: String(g.gift_id || g.id),
-          emoji: g.emoji || "🎁",
-          name: g.name || "Gift",
-          price_uzs: Number(g.price_uzs || 0),
-          desc: g.description || "Telegram gift (AEON)",
-          img: g.image_url || "",
-          anim: g.animation_url || g.lottie_url || g.tgs_url || "",
-          bg: g.backdrop || "linear-gradient(135deg,#e0f2fe,#ede9fe)",
-        }));
-        S.gifts = apiGifts.concat(BASE_GIFTS);
-      }
-      if (Array.isArray(cat.nfts) && cat.nfts.length) {
-        S.nfts = cat.nfts.map((n, i) => ({
-          id: String(n.gift_id || n.id || ("nft_" + i)),
-          name: n.name || "NFT Gift",
-          img: n.image_url || "",
-          anim: n.animation_url || n.lottie_url || n.tgs_url || "",
-          bg: n.backdrop || "linear-gradient(135deg,#ede9fe,#dbeafe)",
-          price_uzs: Number(n.floor_price_uzs || n.price_uzs || 0),
-          desc: "Kolleksiya · AEON",
-        }));
-      }
-    }
-    if (USER_ID && S.online) {
-      const ur = await apiGet("/api/user?user_id=" + USER_ID);
-      if (ur && ur.ok && ur.user) {
-        S.user.name = ur.user.first_name || S.user.name;
-        S.user.username = ur.user.username || S.user.username;
-        S.user.balance = Number(ur.user.balance_uzs || 0);
-        S.orders = ur.orders || [];
-      }
-    }
-    document.getElementById("topBal").textContent = S.online ? fmt(S.user.balance) : "—";
-    render();
-  }
+function giftCardHTML(g, idx) {
+  const delay = ((idx % 6) * 0.28).toFixed(2) + "s";
+  const bgStyle = g.backdrop ? `background:${esc(g.backdrop)}` : "";
+  const media = g.image_url
+    ? `<img class="float-anim" src="${esc(g.image_url)}" onerror="this.outerHTML='<span class=\\'item-emoji float-anim\\'>${esc(g.emoji || "🎁")}</span>'" alt="${esc(g.name)}">`
+    : `<span class="item-emoji float-anim">${esc(g.emoji || "🎁")}</span>`;
+  return `
+    <div class="item-card" style="--delay:${delay}" onclick='openGiftBuy(${JSON.stringify(g).replace(/'/g, "&#39;")})'>
+      <div class="item-media" style="${bgStyle}">${media}</div>
+      <div class="item-title">${esc(g.name)}</div>
+      <div class="item-price">
+        <span class="price-chip">${fmt(g.price_uzs)} so'm</span>
+        ${g.stars ? `<span class="star-chip">${g.stars}⭐</span>` : ""}
+      </div>
+    </div>`;
+}
 
-  function mediaHtml(it) {
-    const bg = esc(it.bg || "linear-gradient(135deg,#e0f2fe,#ede9fe)");
-    if (it.anim && /\.(json|tgs)$/i.test(it.anim)) {
-      return `<div class="media-box" style="background:${bg}"><div class="lottie-slot float-anim" data-lottie="${esc(it.anim)}"></div></div>`;
-    }
-    if (it.img) {
-      return `<div class="media-box" style="background:${bg}"><img class="float-anim" src="${esc(proxy(it.img))}" alt="${esc(it.name)}" onerror="this.parentNode.innerHTML='<span class=float-anim>${esc(it.emoji || "🎁")}</span>'"></div>`;
-    }
-    return `<div class="media-box" style="background:${bg}"><span class="float-anim">${esc(it.emoji || "🎁")}</span></div>`;
-  }
-
-  window.setTab = function (tab) {
-    S.tab = tab;
-    document.querySelectorAll("#bnav button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-    const titles = { home: "Do'kon", games: "O'yinlar", gifts: "Giftlar", nft: "NFT bozori", orders: "Buyurtmalar" };
-    document.getElementById("topTitle").textContent = titles[tab] || "BUYFINSTARS";
-    render();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  function renderHome() {
-    const nftBanner = S.nfts.length
-      ? `<div class="live-pill" onclick="setTab('nft')"><b>✨ ${S.nfts.length} ta NFT mavjud</b><span>Ko'rish →</span></div>`
-      : `<div class="live-pill" onclick="setTab('gifts')"><b>🎁 11 ta Telegram Gift tayyor</b><span>Olish →</span></div>`;
-
-    const featured = S.gifts.slice(0, 4).map(g => `
-      <div class="card3d" onclick="buyGift('${esc(g.id)}')">
-        ${mediaHtml(g)}
-        <div class="c-name">${esc(g.name)}</div>
-        <div class="c-desc">${esc(g.desc)}</div>
-        <div class="c-price">${g.price_uzs ? fmt(g.price_uzs) + " so'm" : "API dan"}</div>
+function renderHome() {
+  document.getElementById("homeGiftsGrid").innerHTML = TG_GIFTS.slice(0, 4).map(giftCardHTML).join("");
+  const gList = document.getElementById("homeGamesList");
+  if (!state.games.length) {
+    gList.innerHTML = `<div class="empty">O'yinlar katalogi yuklanmoqda...</div>`;
+  } else {
+    gList.innerHTML = state.games.map(g => `
+      <div class="list-row" style="cursor:pointer" onclick="state.activeGameSlug='${esc(g.slug)}';switchView('games');renderGames();">
+        <div class="row-l">
+          <div class="row-ico">${g.logo_url ? `<img src="${esc(proxyUrl(g.logo_url))}" onerror="this.replaceWith('${esc(g.icon)}')" />` : esc(g.icon || "🎮")}</div>
+          <div>
+            <div class="row-title">${esc(g.name)}</div>
+            <div class="row-sub">${(g.items || []).length} ta paket</div>
+          </div>
+        </div>
+        <button class="btn btn-glass btn-sm" type="button">Ochish</button>
       </div>`).join("");
+  }
+  const nCount = state.nfts.length;
+  if (nCount > 0) {
+    document.getElementById("tickerTitle").textContent = `${nCount} ta NFT kolleksiya mavjud`;
+    document.getElementById("tickerSub").textContent = "Jonli narxlar va animatsiyali ko'rinish";
+  }
+  observeCards();
+}
 
-    return `
-      <div class="hero">
-        <div class="hero-hello">Salom, ${esc(S.user.name || (S.user.username ? "@" + S.user.username : "mehmon"))} 👋</div>
-        <div class="hero-bal">${S.online ? fmt(S.user.balance) : "—"}<span>so'm</span></div>
-        <div class="hero-actions">
-          <button class="btn-primary" type="button" onclick="openTopUp()">+ To'ldirish</button>
-          <button class="btn-white" type="button" onclick="setTab('orders')">🛍 Buyurtmalar</button>
+function filterGifts(kind, btn) {
+  state.giftFilter = kind;
+  document.querySelectorAll("#view-gifts .pill").forEach(p => p.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  renderGifts();
+}
+
+function renderGifts() {
+  const grid = document.getElementById("giftsGrid");
+  const remBox = document.getElementById("remindersBox");
+  if (state.giftFilter === "reminders") {
+    grid.style.display = "none";
+    remBox.style.display = "block";
+    renderReminders();
+    return;
+  }
+  grid.style.display = "grid";
+  remBox.style.display = "none";
+  let list = [];
+  if (state.giftFilter === "tg") list = TG_GIFTS;
+  else if (state.giftFilter === "live") list = state.liveGifts;
+  else list = [...TG_GIFTS, ...state.liveGifts];
+  grid.innerHTML = list.length ? list.map(giftCardHTML).join("") : `<div class="empty" style="grid-column:1/-1">Jonli giftlar hozircha bo'sh</div>`;
+  observeCards();
+}
+
+function renderNFTs() {
+  const grid = document.getElementById("nftGrid");
+  if (!state.nfts.length) {
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1">NFT kolleksiyalar backend ulanganda avtomatik yuklanadi</div>`;
+    return;
+  }
+  grid.innerHTML = state.nfts.map((n, i) => `
+    <div class="item-card" style="--delay:${((i % 6) * 0.3).toFixed(2)}s" onclick="openNftListings('${esc(n.gift_id)}','${esc(n.name)}')">
+      <div class="item-media">
+        ${n.image_url ? `<img class="float-anim" src="${esc(proxyUrl(n.image_url))}" onerror="this.outerHTML='<span class=\\'item-emoji float-anim\\'>${esc(n.emoji || "🖼")}</span>'">` : `<span class="item-emoji float-anim">${esc(n.emoji || "🖼")}</span>`}
+      </div>
+      <div class="item-title">${esc(n.name)}</div>
+      <div class="item-desc">${n.listings_count ? n.listings_count + " ta sotuvda" : "Kolleksiya"}</div>
+      <div class="item-price"><span class="price-chip">${n.floor_price_uzs ? fmt(n.floor_price_uzs) + " so'm" : "Ko'rish"}</span></div>
+    </div>`).join("");
+  observeCards();
+}
+
+function renderGames() {
+  const tabs = document.getElementById("gameTabs");
+  const det = document.getElementById("gameDetail");
+  if (!state.games.length) {
+    tabs.innerHTML = "";
+    det.innerHTML = `<div class="empty">O'yinlar katalogi topilmadi</div>`;
+    return;
+  }
+  if (!state.activeGameSlug) state.activeGameSlug = state.games[0].slug;
+  tabs.innerHTML = state.games.map(g =>
+    `<button class="pill ${g.slug === state.activeGameSlug ? "active" : ""}" onclick="state.activeGameSlug='${esc(g.slug)}';renderGames();">${esc(g.icon || "🎮")} ${esc(g.name)}</button>`
+  ).join("");
+  const cur = state.games.find(g => g.slug === state.activeGameSlug) || state.games[0];
+  det.innerHTML = (cur.items || []).map(it => `
+    <div class="list-row">
+      <div class="row-l">
+        <div class="row-ico">${cur.logo_url ? `<img src="${esc(proxyUrl(cur.logo_url))}" onerror="this.replaceWith('${esc(cur.icon)}')" />` : esc(cur.icon || "🎮")}</div>
+        <div>
+          <div class="row-title">${esc(it.name)}</div>
+          <div class="row-sub">$${Number(it.price_usd || 0).toFixed(2)} · <b>${fmt(it.price_uzs)} so'm</b></div>
         </div>
       </div>
+      ${it.available
+        ? `<button class="btn btn-primary btn-sm" onclick="toast('O\\'yin buyurtmasi bot orqali tez orada ochiladi')">Olish</button>`
+        : `<button class="btn btn-glass btn-sm" onclick="stockAlert('${esc(cur.slug)}','${esc(it.key)}','${esc(it.name)}')">🔔 Xabar berish</button>`}
+    </div>`).join("");
+}
 
-      <div class="app-grid">
-        <button class="app-item" onclick="setTab('gifts')"><span class="app-icon ic-gift">🎁</span><span class="app-label">Giftlar</span></button>
-        <button class="app-item" onclick="openStars()"><span class="app-icon ic-star">⭐</span><span class="app-label">Stars</span></button>
-        <button class="app-item" onclick="openPremium()"><span class="app-icon ic-prem">💎</span><span class="app-label">Premium</span></button>
-        <button class="app-item" onclick="setTab('games')"><span class="app-icon ic-game">🎮</span><span class="app-label">O'yinlar</span></button>
-        <button class="app-item" onclick="setTab('nft')"><span class="app-icon ic-nft">🖼️</span><span class="app-label">NFT</span></button>
-        <button class="app-item" onclick="setTab('nft')"><span class="app-icon ic-rent">⏳</span><span class="app-label">Ijara</span></button>
-        <button class="app-item" onclick="openReminders()"><span class="app-icon ic-rem">🎂</span><span class="app-label">Eslatma</span></button>
-        <button class="app-item" onclick="window.open('https://t.me/buyfinstarsbot','_blank')"><span class="app-icon ic-sup">🆘</span><span class="app-label">Support</span></button>
+async function stockAlert(brand, key, name) {
+  if (!USER_ID) return toast("Ilovani Telegram bot orqali oching");
+  try {
+    const r = await apiPost("/api/stock-alert", { user_id: USER_ID, brand, item_key: key, item_name: name });
+    toast(r.message || "Saqlandi!");
+  } catch (e) { toast("Server bilan aloqa yo'q"); }
+}
+
+async function openNftListings(gid, name) {
+  openSheet(`<h3>🖼 ${esc(name)}</h3><div class="empty">Listinglar yuklanmoqda...</div>`);
+  try {
+    const r = await apiGet(`/api/aeon/nft/listings?gift_id=${encodeURIComponent(gid)}`);
+    const items = r.items || [];
+    document.getElementById("sheetContent").innerHTML = `<h3>🖼 ${esc(name)}</h3>` +
+      (items.length ? items.slice(0, 20).map(it => `
+        <div class="list-row">
+          <div>
+            <div class="row-title">${esc(it.slug || it.name || "NFT")}</div>
+            <div class="row-sub">${fmt(it.price_uzs || 0)} so'm</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="toast('Bot orqali tasdiqlanadi')">Olish</button>
+        </div>`).join("") : `<div class="empty">Hozircha sotuvda yo'q</div>`);
+  } catch (e) {
+    document.getElementById("sheetContent").innerHTML = `<h3>🖼 ${esc(name)}</h3><div class="empty">Serverdan yuklab bo'lmadi</div>`;
+  }
+}
+
+function openGiftBuy(g) {
+  openSheet(`
+    <h3>${esc(g.emoji || "🎁")} ${esc(g.name)}</h3>
+    <div class="panel" style="display:flex;justify-content:space-between;align-items:center">
+      <span class="row-sub">Narxi</span>
+      <b>${fmt(g.price_uzs)} so'm ${g.stars ? `(${g.stars}⭐)` : ""}</b>
+    </div>
+    <div class="field">
+      <label>Qabul qiluvchi @username</label>
+      <input class="input" id="ordTarget" placeholder="@username" value="${tgUser && tgUser.username ? "@" + esc(tgUser.username) : ""}" />
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="submitOrder('gift', '${esc(g.gift_id || g.id)}', ${Number(g.price_uzs) || 0})">Xarid qilish</button>
+  `);
+}
+
+function openStarsSheet() {
+  openSheet(`
+    <h3>⭐ Telegram Stars</h3>
+    <div class="panel" style="display:flex;justify-content:space-between">
+      <span class="row-sub">1 ⭐ narxi</span><b>${fmt(state.starPrice)} so'm</b>
+    </div>
+    <div class="field">
+      <label>Stars soni (50 — 100 000)</label>
+      <input class="input" id="stQty" type="number" min="50" value="100" oninput="document.getElementById('stCost').textContent=fmt(Math.max(0,this.value)*${state.starPrice})" />
+    </div>
+    <div class="field">
+      <label>Qabul qiluvchi @username</label>
+      <input class="input" id="ordTarget" placeholder="@username" value="${tgUser && tgUser.username ? "@" + esc(tgUser.username) : ""}" />
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="submitStars()">Xarid (<span id="stCost">${fmt(100 * state.starPrice)}</span> so'm)</button>
+  `);
+}
+
+function openPremiumSheet() {
+  openSheet(`
+    <h3>💎 Telegram Premium</h3>
+    <div class="field">
+      <label>Qabul qiluvchi @username</label>
+      <input class="input" id="ordTarget" placeholder="@username" value="${tgUser && tgUser.username ? "@" + esc(tgUser.username) : ""}" />
+    </div>
+    ${state.premium.map(p => `
+      <div class="list-row">
+        <div><div class="row-title">${esc(p.icon || "💎")} ${p.months} oylik</div><div class="row-sub">${fmt(p.price_uzs)} so'm</div></div>
+        <button class="btn btn-primary btn-sm" onclick="submitOrder('premium', '${p.months}', ${p.price_uzs}, ${p.months})">Olish</button>
+      </div>`).join("")}
+  `);
+}
+
+async function submitStars() {
+  const qty = Number(document.getElementById("stQty").value || 0);
+  if (qty < 50) return toast("Kamida 50 Stars kiriting");
+  await submitOrder("stars", "stars", qty * state.starPrice, qty);
+}
+
+async function submitOrder(type, refId, priceUzs, qty = 1) {
+  const target = (document.getElementById("ordTarget")?.value || "").trim();
+  if (!target) return toast("@username kiriting");
+  if (!state.online) return toast("Server bilan aloqa yo'q");
+  try {
+    const res = await apiPost("/api/order", { user_id: USER_ID, type, username: target, quantity: qty, gift_id: refId, price_uzs: priceUzs });
+    if (res.ok) { toast(`Buyurtma #${res.order_id} qabul qilindi!`); closeSheet(); loadUser(); }
+    else toast(res.message || res.error || "Xatolik");
+  } catch (e) { toast("Server xatosi"); }
+}
+
+function openTopup() {
+  if (!state.online) return toast("To'lovlar vaqtincha yopiq (server ulanmagan)");
+  if (!state.cards.length) {
+    return openSheet(`<h3>💳 Balansni to'ldirish</h3><div class="empty">Hozircha faol karta yo'q yoki to'lov Telegram bot orqali amalga oshiriladi.</div>`);
+  }
+  openSheet(`
+    <h3>💳 Balansni to'ldirish</h3>
+    <div class="field">
+      <label>Karta</label>
+      <select class="input" id="tpCard">${state.cards.map(c => `<option value="${c.id}">${esc(c.name)} (${esc(c.currency)})</option>`).join("")}</select>
+    </div>
+    <div class="field">
+      <label>Summa</label>
+      <input class="input" id="tpAmt" type="number" placeholder="50000" />
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="createPayment()">Hisob yaratish</button>
+  `);
+}
+
+async function createPayment() {
+  const cid = Number(document.getElementById("tpCard").value);
+  const amt = Number(document.getElementById("tpAmt").value);
+  if (!amt || amt <= 0) return toast("Summani kiriting");
+  try {
+    const r = await apiPost("/api/payment/create", { user_id: USER_ID, card_id: cid, amount: amt });
+    if (!r.ok) return toast(r.message || "To'lov yaratilmadi");
+    const inv = r.invoice;
+    openSheet(`
+      <h3>✅ To'lov #${inv.id}</h3>
+      <div class="panel">
+        <div class="row-sub">Karta raqami</div>
+        <div style="font-size:17px;font-weight:800;margin:4px 0">${esc(inv.card_number)}</div>
+        <div class="row-sub">Egasi: ${esc(inv.holder_name)}</div>
+        <hr style="border:none;border-top:1px solid var(--line);margin:10px 0">
+        <div class="row-sub">Aniq o'tkazish summasi</div>
+        <div style="font-size:22px;font-weight:900;color:var(--brand)">${fmt(inv.assigned_amount)} ${esc(inv.currency)}</div>
       </div>
+      <button class="btn btn-mint" style="width:100%" onclick="closeSheet();toast('To\\'lov tushgach balans avtomatik yangilanadi!')">Tushunarli</button>
+    `);
+  } catch (e) { toast("Server xatosi"); }
+}
 
-      ${nftBanner}
+/* Additional AEON tabs */
+async function setMoreTab(tab) {
+  state.moreTab = tab;
+  document.querySelectorAll("#view-more .pill").forEach(p => p.classList.toggle("active", p.dataset.mtab === tab));
+  const box = document.getElementById("moreContent");
+  box.innerHTML = `<div class="empty">Yuklanmoqda...</div>`;
+  try {
+    if (tab === "rent") {
+      const r = await apiGet("/api/aeon/rent?category=gifts");
+      box.innerHTML = (r.items || []).length ? r.items.slice(0, 20).map(it => `
+        <div class="list-row">
+          <div><div class="row-title">${esc(it.name || it.title || it.slug || "Ijara")}</div><div class="row-sub">${fmt(it.price_uzs || it.price_per_day_uzs || 0)} so'm</div></div>
+          <button class="btn btn-primary btn-sm" onclick="toast('Bot orqali ijaraga olish')">Ijara</button>
+        </div>`).join("") : `<div class="empty">${esc(r.message || "Ijara katalogi bo'sh")}</div>`;
+    } else if (tab === "numbers") {
+      const r = await apiGet("/api/aeon/numbers?country=UZ");
+      box.innerHTML = (r.items || []).length ? r.items.slice(0, 20).map(it => `
+        <div class="list-row">
+          <div><div class="row-title">📱 ${esc(it.country || "UZ")} · ${esc(it.phone || it.number || "Telegram")}</div><div class="row-sub">${fmt(it.price_uzs || 0)} so'm</div></div>
+          <button class="btn btn-primary btn-sm" onclick="toast('Bot orqali xarid')">Olish</button>
+        </div>`).join("") : `<div class="empty">${esc(r.message || "Nomerlar hozircha yo'q")}</div>`;
+    } else if (tab === "smm") {
+      const r = await apiGet("/api/aeon/smm?network=tg");
+      box.innerHTML = (r.items || []).length ? r.items.slice(0, 20).map(it => `
+        <div class="list-row">
+          <div><div class="row-title">${esc(it.name || "SMM xizmat")}</div><div class="row-sub">1000 ta: ${fmt(it.price_per_1000_uzs || 0)} so'm</div></div>
+          <button class="btn btn-primary btn-sm" onclick="toast('Bot orqali buyurtma')">Buyurtma</button>
+        </div>`).join("") : `<div class="empty">${esc(r.message || "SMM xizmatlari yuklanmadi")}</div>`;
+    } else if (tab === "reaction") {
+      const r = await apiGet("/api/aeon/reactions");
+      box.innerHTML = `<div style="padding:6px"><b>⭐ Kanal postiga reaksiya</b><p class="row-sub" style="margin:6px 0 0">${r.ok ? "Xizmat faol — havola va Stars sonini kiriting." : esc(r.message || "Serverdan yuklanmadi")}</p></div>`;
+    } else if (tab === "giftsell") {
+      const r = await apiGet("/api/aeon/giftsell/info");
+      box.innerHTML = `<div style="padding:6px"><b>💰 Gift sotish</b><p class="row-sub" style="margin:6px 0 0">${r.ok ? "Oddiy Telegram giftlaringizni yuborib, balansga pul oling." : esc(r.message || "Serverdan yuklanmadi")}</p></div>`;
+    }
+  } catch (e) {
+    box.innerHTML = `<div class="empty">Server bilan aloqa yo'q</div>`;
+  }
+}
 
-      <div class="sec-head">
-        <h3>🎁 Mashhur Giftlar</h3>
-        <button class="sec-link" onclick="setTab('gifts')">Barchasi →</button>
+/* Birthday / Gift Reminders saved in localStorage */
+function getReminders() { try { return JSON.parse(localStorage.getItem("bfs_reminders") || "[]"); } catch { return []; } }
+function saveReminders(arr) { localStorage.setItem("bfs_reminders", JSON.stringify(arr)); }
+function renderReminders() {
+  const arr = getReminders();
+  const box = document.getElementById("remindersBox");
+  box.innerHTML = arr.length ? arr.map((r, i) => `
+    <div class="list-row">
+      <div><div class="row-title">🎂 ${esc(r.name)}</div><div class="row-sub">${esc(r.date)}</div></div>
+      <button class="btn btn-glass btn-sm" onclick="delReminder(${i})">O'chirish</button>
+    </div>`).join("") : `<div class="empty">Hali eslatma qo'shilmagan. «+ Eslatma» bosing.</div>`;
+}
+function delReminder(i) { const a = getReminders(); a.splice(i, 1); saveReminders(a); renderReminders(); }
+function openReminderModal() {
+  openSheet(`
+    <h3>🎂 Yangi eslatma</h3>
+    <div class="field"><label>Kishi nomi</label><input class="input" id="remName" placeholder="Masalan: Akam" /></div>
+    <div class="field"><label>Sana</label><input class="input" id="remDate" type="date" /></div>
+    <button class="btn btn-primary" style="width:100%" onclick="addReminder()">Saqlash</button>
+  `);
+}
+function addReminder() {
+  const name = document.getElementById("remName").value.trim();
+  const date = document.getElementById("remDate").value;
+  if (!name || !date) return toast("Ism va sanani kiriting");
+  const a = getReminders(); a.unshift({ name, date }); saveReminders(a);
+  closeSheet(); filterGifts("reminders"); toast("Eslatma saqlandi!");
+}
+
+function renderOrders() {
+  const box = document.getElementById("ordersList");
+  if (!state.orders.length) {
+    box.innerHTML = `<div class="empty">Hozircha buyurtmalar yo'q</div>`;
+    return;
+  }
+  box.innerHTML = state.orders.map(o => `
+    <div class="list-row">
+      <div>
+        <div class="row-title">#${o.id} · ${esc(o.item_name || o.order_type)}</div>
+        <div class="row-sub">${esc(o.target || "")} · ${fmt(o.cost)} so'm</div>
       </div>
-      <div class="grid-2">${featured}</div>
-    `;
-  }
+      <span class="price-chip">${esc(o.status)}</span>
+    </div>`).join("");
+}
 
-  function renderGames() {
-    if (!S.games.length) {
-      return `<div class="sheet" style="max-width:100%;box-shadow:var(--shadow);"><b>O'yinlar katalogi yuklanmadi</b><p style="color:var(--muted);font-size:13px;">Bot ishlab turganiga ishonch hosil qiling va sahifani yangilang.</p><button class="btn-primary" onclick="location.reload()">Yangilash</button></div>`;
+async function loadUser() {
+  if (!USER_ID) return;
+  try {
+    const u = await apiGet(`/api/user?user_id=${USER_ID}`);
+    if (u.ok) {
+      state.balance = u.user?.balance_uzs || 0;
+      state.orders = u.orders || [];
+      updateBalanceUI();
+      renderOrders();
     }
-    const g = S.games.find(x => x.slug === S.gameSlug) || S.games[0];
-    const chips = S.games.map(x => `
-      <button class="chip ${x.slug === g.slug ? "active" : ""}" onclick="window._pickGame('${esc(x.slug)}')">
-        ${x.logo_url ? `<img src="${esc(proxy(x.logo_url))}" onerror="this.style.display='none'">` : esc(x.icon)} ${esc(x.name)}
-      </button>`).join("");
+  } catch (e) {}
+}
 
-    const cards = (g.items || []).map(it => {
-      const av = !!it.available;
-      return `<div class="card3d ${av ? "" : "oos"}" onclick="pickGameItem('${esc(g.slug)}','${esc(it.key)}','${esc(it.name)}',${Number(it.price_uzs || 0)},${av})">
-        <div class="c-name">${esc(it.name)}</div>
-        <div class="c-desc">$${Number(it.price_usd || 0).toFixed(2)}${typeof it.stock === "number" && it.stock > 0 ? " · Qoldiq: " + it.stock : ""}</div>
-        <div class="c-price">${fmt(it.price_uzs || 0)} so'm</div>
-        <span class="pill ${av ? "ok" : "no"}">${av ? "Mavjud" : "🔔 Kelganda xabar berish"}</span>
-      </div>`;
-    }).join("");
-
-    return `
-      <div class="chips">${chips}</div>
-      <div style="margin-bottom:10px;">
-        <input id="gameUid" class="inp" placeholder="${g.slug === "steam" ? "Steam login kiriting" : "O'yin ID / Player UID kiriting"}" />
-      </div>
-      <div class="grid-2">${cards}</div>
-    `;
+async function loadAllData() {
+  try {
+    const cfg = await apiGet("/api/config");
+    setOnline(Boolean(cfg && cfg.ok));
+  } catch (e) {
+    setOnline(false);
+    renderHome(); renderGifts(); renderNFTs(); renderGames(); updateBalanceUI();
+    return;
   }
+  await Promise.allSettled([
+    apiGet(`/api/catalog?user_id=${USER_ID}`).then(d => {
+      if (d.ok) {
+        if (d.stars?.price_per_star_uzs) state.starPrice = d.stars.price_per_star_uzs;
+        if (d.premium?.length) state.premium = d.premium;
+        if (d.gifts?.length) state.liveGifts = d.gifts;
+        if (d.nfts?.length) state.nfts = d.nfts;
+        if (d.user_balance_uzs !== undefined) state.balance = d.user_balance_uzs;
+      }
+    }),
+    apiGet("/api/pdf-games").then(d => { if (d.ok && d.games?.length) state.games = d.games; }),
+    apiGet("/api/cards").then(d => { if (d.ok && d.cards) state.cards = d.cards; }),
+    loadUser()
+  ]);
+  updateBalanceUI();
+  renderHome();
+  renderGifts();
+  renderNFTs();
+  renderGames();
+}
 
-  function renderGifts() {
-    const cards = S.gifts.map(g => `
-      <div class="card3d" onclick="buyGift('${esc(g.id)}')">
-        ${mediaHtml(g)}
-        <div class="c-name">${esc(g.name)}</div>
-        <div class="c-desc">${esc(g.desc)}</div>
-        <div class="c-price">${g.price_uzs ? fmt(g.price_uzs) + " so'm" : "API dan"}</div>
-      </div>`).join("");
-    return `
-      <button class="btn-white" style="width:100%;margin-bottom:12px;" onclick="openReminders()">🎂 Tug'ilgan kun / Gift eslatmalar</button>
-      <div class="grid-2">${cards}</div>
-    `;
-  }
-
-  function renderNft() {
-    if (!S.nfts.length) {
-      return `<div class="sheet" style="max-width:100%;box-shadow:var(--shadow);text-align:center;">
-        <div style="font-size:48px;">✨</div>
-        <h3 style="margin:6px 0;">NFTlar AEON API dan yuklanadi</h3>
-        <p style="color:var(--muted);font-size:13px;">Admin panel → <b>API & Healthy</b> bo'limidan AEON API kalitini ulanganidan so'ng barcha NFTlar shu yerda 3D animatsiya bilan chiqadi.</p>
-      </div>`;
-    }
-    return `<div class="grid-2">${S.nfts.map(n => `
-      <div class="card3d" onclick="openCheckout('nft','${esc(n.name)}',${n.price_uzs},'')">
-        ${mediaHtml(n)}
-        <div class="c-name">${esc(n.name)}</div>
-        <div class="c-desc">${esc(n.desc)}</div>
-        <div class="c-price">${n.price_uzs ? fmt(n.price_uzs) + " so'm" : "Narx API dan"}</div>
-      </div>`).join("")}</div>`;
-  }
-
-  function renderOrders() {
-    if (!S.orders.length) {
-      return `<div class="sheet" style="max-width:100%;box-shadow:var(--shadow);text-align:center;">
-        <div style="font-size:44px;">🛍</div>
-        <h3 style="margin:6px 0;">Hali buyurtmalar yo'q</h3>
-        <p style="color:var(--muted);font-size:13px;">Xarid qilgan Stars, Premium, o'yin va giftlaringiz shu yerda ko'rinadi.</p>
-      </div>`;
-    }
-    return S.orders.map(o => `
-      <div class="card3d" style="margin-bottom:9px;cursor:default;">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <b>${esc(o.item_name || o.order_type)}</b>
-          <span class="pill ${o.status === "done" ? "ok" : "no"}">${esc(o.status)}</span>
-        </div>
-        <div class="c-desc">${esc(o.target || "")} · #${o.id}</div>
-        <div class="c-price">${fmt(o.cost || 0)} so'm</div>
-      </div>`).join("");
-  }
-
-  function render() {
-    const el = document.getElementById("app");
-    if (S.tab === "home") el.innerHTML = renderHome();
-    else if (S.tab === "games") el.innerHTML = renderGames();
-    else if (S.tab === "gifts") el.innerHTML = renderGifts();
-    else if (S.tab === "nft") el.innerHTML = renderNft();
-    else el.innerHTML = renderOrders();
-    attachObservers();
-  }
-
-  window._pickGame = function (slug) { S.gameSlug = slug; render(); };
-
-  window.pickGameItem = async function (slug, key, name, priceUzs, avail) {
-    if (!avail) {
-      if (!USER_ID) return toast("Bu mavjud emas! Xabar olish uchun @buyfinstarsbot orqali kiring.");
-      try {
-        const r = await fetch(API + "/api/stock-alert", {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ user_id: USER_ID, brand: slug, item_key: key, item_name: name }),
-        });
-        const d = await r.json();
-        toast((d && d.message) || "Kelganida bot orqali xabar beramiz!");
-      } catch (e) { toast("Kelganida bot orqali xabar beramiz!"); }
-      return;
-    }
-    const gid = (document.getElementById("gameUid") || {}).value || "";
-    openCheckout("game", name + " (" + slug + ")", priceUzs, gid.trim());
-  };
-
-  window.buyGift = function (id) {
-    const g = S.gifts.find(x => x.id === id);
-    if (!g) return;
-    openCheckout("gift", g.emoji + " " + g.name, g.price_uzs || 0, "");
-  };
-
-  window.openStars = function () {
-    const packs = [50, 100, 250, 500, 1000, 2500];
-    openSheet(`
-      <div class="sheet-head"><div class="sheet-title">⭐ Telegram Stars</div><button class="x-btn" onclick="closeSheet()">✕</button></div>
-      <div class="c-desc" style="margin-bottom:10px;">1 ⭐ = <b>${fmt(S.starPrice)} so'm</b> (YuPay live kurs)</div>
-      <div class="grid-2">${packs.map(q => `
-        <div class="card3d" onclick="openCheckout('stars','${q} ⭐ Stars',${q * S.starPrice},'')">
-          <div class="c-name">${q} ⭐</div>
-          <div class="c-price">${fmt(q * S.starPrice)} so'm</div>
-        </div>`).join("")}</div>
-    `);
-  };
-
-  window.openPremium = function () {
-    openSheet(`
-      <div class="sheet-head"><div class="sheet-title">💎 Telegram Premium</div><button class="x-btn" onclick="closeSheet()">✕</button></div>
-      <div class="grid-2">${S.premium.map(p => `
-        <div class="card3d" onclick="openCheckout('premium','Premium ${p.months} oy',${Number(p.price_uzs || 0)},'')">
-          <div class="c-name">${p.icon || "💎"} ${p.months} oy</div>
-          <div class="c-price">${fmt(p.price_uzs || 0)} so'm</div>
-        </div>`).join("")}</div>
-    `);
-  };
-
-  window.openReminders = function () {
-    let list = [];
-    try { list = JSON.parse(localStorage.getItem("bfs_reminders") || "[]"); } catch (e) {}
-    const rows = list.length ? list.map((r, i) => `<div class="copy-row"><span><b>${esc(r.name)}</b> · ${esc(r.date)}</span><button class="copy-btn" style="background:#ef4444" onclick="delRem(${i})">O'chir</button></div>`).join("") : `<div class="c-desc" style="text-align:center;padding:12px;">Hali eslatma yo'q. Yaqiningizning tug'ilgan kunini qo'shing!</div>`;
-    openSheet(`
-      <div class="sheet-head"><div class="sheet-title">🎂 Gift Eslatmalar</div><button class="x-btn" onclick="closeSheet()">✕</button></div>
-      <input id="remName" class="inp" placeholder="Ism yoki @username" style="margin-bottom:8px;" />
-      <input id="remDate" class="inp" type="date" style="margin-bottom:10px;" />
-      <button class="btn-primary" style="width:100%;margin-bottom:12px;" onclick="addRem()">+ Eslatma qo'shish</button>
-      ${rows}
-    `);
-  };
-  window.addRem = function () {
-    const n = (document.getElementById("remName").value || "").trim();
-    const d = (document.getElementById("remDate").value || "").trim();
-    if (!n || !d) return toast("Ism va sanani kiriting!");
-    let list = []; try { list = JSON.parse(localStorage.getItem("bfs_reminders") || "[]"); } catch (e) {}
-    list.push({ name: n, date: d });
-    try { localStorage.setItem("bfs_reminders", JSON.stringify(list)); } catch (e) {}
-    toast("Eslatma saqlandi!");
-    openReminders();
-  };
-  window.delRem = function (i) {
-    let list = []; try { list = JSON.parse(localStorage.getItem("bfs_reminders") || "[]"); } catch (e) {}
-    list.splice(i, 1);
-    try { localStorage.setItem("bfs_reminders", JSON.stringify(list)); } catch (e) {}
-    openReminders();
-  };
-
-  window.openCheckout = function (type, title, price, rec) {
-    const amt = Number(price || 0);
-    const bal = S.user.balance;
-    const need = Math.max(0, amt - bal);
-    const enough = S.online && bal >= amt && amt > 0;
-    const botUrl = "https://t.me/" + (S.payMeta.bot_handle || "buyfinstarsbot");
-    let action = "";
-    if (!S.online) {
-      action = `<div class="alert-box">⚠️ Server ulanmagan. Admin to'g'rilamaguncha to'lov qilinmaydi.<a href="${botUrl}" target="_blank">Bot adminiga yozish</a></div>`;
-    } else if (enough) {
-      action = `<button class="btn-primary" style="width:100%;background:linear-gradient(135deg,#10b981,#059669);" onclick="confirmOrder('${esc(type)}','${esc(title)}',${amt},'${esc(rec)}')">✅ Balansdan to'lash (${fmt(amt)} so'm)</button>`;
-    } else if (!S.payMeta.userbot_connected) {
-      action = `<div class="alert-box">🔒 Userbot ulanmagan — to'lov qilishda xatolik. Iltimos, bot adminiga yozing!<a href="${botUrl}" target="_blank">Bot adminiga yozish</a></div>`;
-    } else {
-      action = `<button class="btn-primary" style="width:100%;" onclick="openTopUp()">➕ Balansni to'ldirish (${fmt(need)} so'm)</button>`;
-    }
-    openSheet(`
-      <div class="sheet-head"><div class="sheet-title">${esc(title)}</div><button class="x-btn" onclick="closeSheet()">✕</button></div>
-      <div class="copy-row"><span>Narxi</span><b>${fmt(amt)} so'm</b></div>
-      <div class="copy-row"><span>Balansingiz</span><b>${S.online ? fmt(bal) : "—"} so'm</b></div>
-      <div style="margin:10px 0;"><input id="chkRec" class="inp" value="${esc(rec || (S.user.username ? "@" + S.user.username : ""))}" placeholder="Qabul qiluvchi (@username yoki ID)" /></div>
-      ${action}
-    `);
-  };
-
-  window.confirmOrder = async function (type, title, amt) {
-    const rec = (document.getElementById("chkRec") || {}).value || "";
-    if (!USER_ID) return toast("Avval @buyfinstarsbot orqali kiring!");
-    const qm = String(title).match(/(\d+)/);
-    try {
-      const r = await fetch(API + "/api/order", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ user_id: USER_ID, type, username: rec.replace(/^@/, ""), quantity: qm ? parseInt(qm[1], 10) : 1, price_uzs: amt }),
-      });
-      const d = await r.json();
-      if (!d.ok) return toast(d.message || d.error || "Xatolik");
-      closeSheet(); toast("Buyurtma qabul qilindi!"); syncAll();
-    } catch (e) { toast("Server xatosi!"); }
-  };
-
-  let selCardId = 0;
-  window.openTopUp = async function () {
-    openSheet(`<div class="sheet-head"><div class="sheet-title">Balansni to'ldirish</div><button class="x-btn" onclick="closeSheet()">✕</button></div><div style="padding:24px;text-align:center;color:var(--muted);font-weight:700;">Yuklanmoqda...</div>`);
-    const crd = await apiGet("/api/cards");
-    if (!crd || !crd.ok) {
-      return openSheet(`<div class="sheet-head"><div class="sheet-title">Balansni to'ldirish</div><button class="x-btn" onclick="closeSheet()">✕</button></div><div class="alert-box">⚠️ Server bilan aloqa yo'q.<a href="https://t.me/buyfinstarsbot" target="_blank">Bot adminiga yozish</a></div>`);
-    }
-    S.cards = crd.cards || []; S.payMeta = Object.assign(S.payMeta, crd);
-    if (!selCardId && S.cards.length) selCardId = S.cards[0].id;
-    renderTopUpForm();
-  };
-
-  function renderTopUpForm() {
-    const botUrl = "https://t.me/" + (S.payMeta.bot_handle || "buyfinstarsbot");
-    const ubWarn = !S.payMeta.userbot_connected ? `<div class="alert-box">⚠️ To'lov qilishda xatolik: userbot ulanmagan. Iltimos, bot adminiga yozing!<a href="${botUrl}" target="_blank">Bot adminiga yozish</a></div>` : "";
-    const cardsHtml = S.cards.map(c => `<button class="chip ${c.id === selCardId ? "active" : ""}" onclick="window._sCard(${c.id})">💳 ${esc(c.name)} (${esc(c.currency)})</button>`).join("");
-    openSheet(`
-      <div class="sheet-head"><div class="sheet-title">⚡ Balansni to'ldirish</div><button class="x-btn" onclick="closeSheet()">✕</button></div>
-      ${ubWarn}
-      <div class="chips">${cardsHtml || "<span style='color:var(--muted);font-size:12px;'>Faol karta yo'q</span>"}</div>
-      <input id="tuAmt" class="inp" type="number" value="25000" min="${S.payMeta.min_deposit || 10000}" style="margin:8px 0;" />
-      <div class="grid-3" style="margin-bottom:12px;">${[20000,50000,100000].map(v => `<button class="chip" style="justify-content:center;" onclick="document.getElementById('tuAmt').value=${v}">${fmt(v)}</button>`).join("")}</div>
-      <button class="btn-primary" style="width:100%;" ${(!S.cards.length || !S.payMeta.userbot_connected) ? "disabled" : ""} onclick="createPay()">To'lovga o'tish →</button>
-    `);
-  }
-  window._sCard = function (id) { selCardId = id; renderTopUpForm(); };
-
-  window.createPay = async function () {
-    const amt = parseFloat((document.getElementById("tuAmt") || {}).value || "0");
-    if (!USER_ID) return toast("Avval @buyfinstarsbot orqali kiring!");
-    try {
-      const r = await fetch(API + "/api/payment/create", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ user_id: USER_ID, card_id: selCardId, amount: amt }),
-      });
-      const d = await r.json();
-      if (!d.ok) return toast(d.message || "To'lov xatosi!");
-      showInvoice(d.invoice);
-    } catch (e) { toast("Server xatosi!"); }
-  };
-
-  function showInvoice(inv) {
-    const txt = inv.currency === "USD" ? "$" + Number(inv.assigned_amount).toFixed(2) : fmt(inv.assigned_amount) + " so'm";
-    openSheet(`
-      <div class="sheet-head"><div class="sheet-title">🧾 Hisob #${inv.id}</div><button class="x-btn" onclick="closeSheet()">✕</button></div>
-      <div class="c-desc">${esc(inv.card_name)} · ${esc(inv.holder_name || "Admin")}</div>
-      <div class="copy-row"><code>${esc(inv.card_number)}</code><button class="copy-btn" onclick="navigator.clipboard&&navigator.clipboard.writeText('${String(inv.card_number).replace(/\s+/g,"")}');toast('Nusxa olindi!')">Nusxa</button></div>
-      <div class="copy-row"><code>${esc(txt)}</code><button class="copy-btn" onclick="navigator.clipboard&&navigator.clipboard.writeText('${inv.assigned_amount}');toast('Nusxa olindi!')">Nusxa</button></div>
-      <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;margin-top:10px;"><span>⏳ Kutilmoqda...</span><span id="pClk">--:--</span></div>
-      <div class="timer-bar"><div class="timer-fill" id="pFill" style="width:100%"></div></div>
-      <button class="btn-primary" style="width:100%;margin-top:12px;background:linear-gradient(135deg,#10b981,#059669);" onclick="chkPay(${inv.id},true)">✅ To'ladim — tekshirish</button>
-    `);
-    const total = Math.max(60, (inv.timeout_min || 15) * 60);
-    window._pTick = setInterval(() => {
-      const rem = Math.max(0, Math.floor(inv.expires_at - Date.now() / 1000));
-      const c = document.getElementById("pClk"), f = document.getElementById("pFill");
-      if (c) c.textContent = String(Math.floor(rem / 60)).padStart(2, "0") + ":" + String(rem % 60).padStart(2, "0");
-      if (f) f.style.width = Math.min(100, (rem / total) * 100) + "%";
-    }, 1000);
-    window._pTimer = setInterval(() => window.chkPay(inv.id, false), 4500);
-  }
-
-  window.chkPay = async function (id, manual) {
-    const d = await apiGet("/api/payment/status?id=" + id + "&user_id=" + USER_ID);
-    if (!d || !d.ok) return;
-    if (d.status === "paid") { closeSheet(); toast("🎉 To'lov qabul qilindi!"); syncAll(); }
-    else if (manual) toast("Hali tushmagan — biroz kutib qayta tekshiring");
-  };
-
-  render();
-  syncAll();
-  setTimeout(() => {
-    const sp = document.getElementById("bfs-splash");
-    if (sp) sp.classList.add("hide");
-    setTimeout(() => { if (sp && sp.parentNode) sp.remove(); }, 520);
-  }, 950);
-})();
+renderHome();
+renderGifts();
+updateBalanceUI();
+loadAllData();
 </script>
 </body>
 </html>
