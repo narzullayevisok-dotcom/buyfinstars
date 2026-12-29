@@ -664,7 +664,7 @@ async function checkPlayerId(offerId, inputId, msgId, submitBtnId) {
   if (!val) { inp.className = "input"; msg.className = "id-check-msg"; msg.textContent = ""; return; }
   msg.className = "id-check-msg"; msg.textContent = "⏳ Tekshirilmoqda...";
   try {
-    const d = await apiPost("/api/player/check", { offer_id: offerId, player_id: val });
+    const d = await apiPost("/api/player/check", { offer_id: offerId, player_id: val, fields: gameFields() });
     if (d.status === "found" && d.name) {
       inp.className = "input ok"; msg.className = "id-check-msg ok"; msg.textContent = `✅ ${d.name}`;
       lastIdCheckOk = true; if (sbtn) sbtn.disabled = false;
@@ -752,15 +752,25 @@ function renderGames() {
     </div>`).join("");
 }
 
+const gameFields = () => Object.fromEntries([...document.querySelectorAll("#sheetContent [data-f]")].map(e => [e.dataset.f, e.value.trim()]));
+
 function openGameBuy(slug, it) {
   lastIdCheckOk = null;
-  const needId = (it.requires || []).includes("player_id") || slug !== "steam";
+  const needId = (it.requires || []).includes("player_id");
+  const extra = (it.requires || []).filter(r => r !== "player_id").map(r => {
+    const d = (it.inputs || []).find(x => [x.name, x.key, x.id].includes(r)) || {};
+    const opts = (d.options || []).map(o => typeof o === "object" ? [o.value ?? o.id, o.label ?? o.name ?? o.value] : [o, o]);
+    return `<div class="field"><label>${esc(d.label || r)}</label>${opts.length
+      ? `<select class="input" data-f="${esc(r)}">${opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select>`
+      : `<input class="input" data-f="${esc(r)}">`}</div>`;
+  }).join("");
   openSheet(`
     <h3>🎮 ${esc(it.name)}</h3>
     <div class="panel" style="display:flex;justify-content:space-between">
       <span class="row-sub">Narxi</span><b>${fmtPrice(it.price_uzs)}</b>
     </div>
-    <div class="field">
+    ${extra}
+    <div class="field" style="${needId ? "" : "display:none"}">
       <label>${slug === "steam" ? "Steam Login" : "Player ID / User ID"}</label>
       <div style="display:flex;gap:8px">
         <input class="input" id="gmPid" placeholder="${slug === "steam" ? "steam_login" : "123456789"}" oninput="lastIdCheckOk=null;document.getElementById('gmBuyBtn').disabled=false;document.getElementById('gmPid').className='input';document.getElementById('gmCheckMsg').textContent='';" />
@@ -774,13 +784,13 @@ function openGameBuy(slug, it) {
 
 async function submitGameOrder(slug, it) {
   const pid = (document.getElementById("gmPid")?.value || "").trim();
-  if (!pid) return toast("Player ID kiriting!");
+  if (!pid && (it.requires || []).includes("player_id")) return toast("Player ID kiriting!");
   if (lastIdCheckOk === false) return toast("❌ ID xato, qaytadan urinib ko'ring!");
   if (!state.online) return toast("Server bilan aloqa yo'q");
   try {
     const res = await apiPost("/api/order", {
       user_id: USER_ID, type: "game", brand: slug, item_key: it.key,
-      offer_id: it.offer_id || "", item_name: it.name, username: pid,
+      offer_id: it.offer_id || "", item_name: it.name, username: pid || "kod", fields: gameFields(),
       quantity: 1, price_uzs: Number(it.price_uzs)
     });
     if (res.ok) { toast(`Buyurtma #${res.order_id} qabul qilindi!`); closeSheet(); loadUser(); }
