@@ -490,8 +490,8 @@ const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : 
 if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
 
 const params = new URLSearchParams(location.search);
-let API_BASE = (params.get("api") || localStorage.getItem("bfs_api_base") || "https://rarely-wants-transparency-prove.trycloudflare.com").replace(/\/+$/, "");
-if (params.get("api")) localStorage.setItem("bfs_api_base", API_BASE);
+let API_BASE = (params.get("api") || localStorage.getItem("bfs_api_base2") || "https://nathan-hourly-inclusive-asking.trycloudflare.com").replace(/\/+$/, "");
+if (params.get("api")) localStorage.setItem("bfs_api_base2", API_BASE);
 
 const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || null;
 const USER_ID = tgUser ? tgUser.id : Number(params.get("user_id") || 0);
@@ -1173,7 +1173,7 @@ function startFirebaseRealtime() {
         const nextApi = String(d.public_api_base).replace(/\/+$/, "");
         if (nextApi.startsWith("https://")) {
           API_BASE = nextApi;
-          localStorage.setItem("bfs_api_base", API_BASE);
+          localStorage.setItem("bfs_api_base2", API_BASE);
         }
       }
       if (d.config) {
